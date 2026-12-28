@@ -1,0 +1,37 @@
+{
+  "walls": [
+    {
+      "start": [
+        0,
+        -100
+      ],
+      "end": [
+        2000,
+        -100
+      ],
+      "thickness": 200,
+      "openings": []
+    },
+    {
+      "start": [
+        3500,
+        -100
+      ],
+      "end": [
+        6000,
+        -100
+      ],
+      "thickness": 200,
+      "openings": []
+    }
+  ],
+  "unclear": [
+    {
+      "at": [
+        2750,
+        -100
+      ],
+      "contains": "jambs"
+    }
+  ]
+}

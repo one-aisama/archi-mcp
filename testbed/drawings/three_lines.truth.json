@@ -1,0 +1,26 @@
+{
+  "walls": [],
+  "unclear": [
+    {
+      "at": [
+        1500,
+        0
+      ],
+      "contains": "two possible pairs"
+    },
+    {
+      "at": [
+        1500,
+        200
+      ],
+      "contains": "two possible pairs"
+    },
+    {
+      "at": [
+        1500,
+        400
+      ],
+      "contains": "two possible pairs"
+    }
+  ]
+}

@@ -1,0 +1,107 @@
+{
+  "walls": [
+    {
+      "start": [
+        150,
+        150
+      ],
+      "end": [
+        150,
+        8850
+      ],
+      "thickness": 300,
+      "stands": "left",
+      "openings": []
+    },
+    {
+      "start": [
+        150,
+        150
+      ],
+      "end": [
+        9850,
+        150
+      ],
+      "thickness": 300,
+      "stands": "right",
+      "openings": []
+    },
+    {
+      "start": [
+        150,
+        3850
+      ],
+      "end": [
+        9850,
+        3850
+      ],
+      "thickness": 300,
+      "openings": []
+    },
+    {
+      "start": [
+        150,
+        8850
+      ],
+      "end": [
+        3850,
+        8850
+      ],
+      "thickness": 300,
+      "stands": "left",
+      "openings": []
+    },
+    {
+      "start": [
+        3850,
+        3850
+      ],
+      "end": [
+        3850,
+        8850
+      ],
+      "thickness": 300,
+      "stands": "right",
+      "openings": []
+    },
+    {
+      "start": [
+        6060,
+        150
+      ],
+      "end": [
+        6060,
+        3850
+      ],
+      "thickness": 120,
+      "stands": "inner",
+      "openings": []
+    },
+    {
+      "start": [
+        9850,
+        150
+      ],
+      "end": [
+        9850,
+        3850
+      ],
+      "thickness": 300,
+      "stands": "right",
+      "openings": []
+    },
+    {
+      "start": [
+        12100,
+        0
+      ],
+      "end": [
+        12100,
+        5000
+      ],
+      "thickness": 200,
+      "openings": []
+    }
+  ],
+  "unclear": []
+}

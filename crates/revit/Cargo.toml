@@ -1,0 +1,22 @@
+[package]
+name = "archi-revit"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Client of the Archi add-in that lives inside Revit"
+
+[lib]
+name = "archi_revit"
+
+[features]
+# A stand-in add-in on a named pipe, for tests.
+fake = []
+
+[dependencies]
+serde_json = { version = "1", features = ["preserve_order", "float_roundtrip"] }
+tokio = { version = "1", features = ["io-util", "net", "rt", "time", "macros"] }
+
+[dev-dependencies]
+archi-revit = { path = ".", features = ["fake"] }
+tokio = { version = "1", features = ["rt-multi-thread"] }

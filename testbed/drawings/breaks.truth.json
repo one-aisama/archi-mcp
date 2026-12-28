@@ -1,0 +1,80 @@
+{
+  "walls": [
+    {
+      "start": [
+        0,
+        -100
+      ],
+      "end": [
+        8000,
+        -100
+      ],
+      "thickness": 200,
+      "openings": [
+        {
+          "left": 2000,
+          "width": 4000,
+          "use": "window"
+        }
+      ]
+    },
+    {
+      "start": [
+        0,
+        2900
+      ],
+      "end": [
+        2000,
+        2900
+      ],
+      "thickness": 200,
+      "openings": []
+    },
+    {
+      "start": [
+        0,
+        5900
+      ],
+      "end": [
+        8000,
+        5900
+      ],
+      "thickness": 200,
+      "openings": [
+        {
+          "left": 3000,
+          "width": 1500,
+          "use": "window"
+        }
+      ]
+    },
+    {
+      "start": [
+        6000,
+        2900
+      ],
+      "end": [
+        8000,
+        2900
+      ],
+      "thickness": 200,
+      "openings": []
+    }
+  ],
+  "unclear": [
+    {
+      "at": [
+        6250,
+        6000
+      ],
+      "contains": "no opening was found in the wall"
+    },
+    {
+      "at": [
+        10000,
+        150
+      ],
+      "contains": "short lines without a pair, up to 500 mm: 6"
+    }
+  ]
+}

@@ -1,0 +1,94 @@
+{
+  "walls": [
+    {
+      "start": [
+        150,
+        150
+      ],
+      "end": [
+        150,
+        4850
+      ],
+      "thickness": 300,
+      "openings": [
+        {
+          "use": "door",
+          "left": 1850,
+          "width": 900
+        }
+      ],
+      "stands": "left"
+    },
+    {
+      "start": [
+        150,
+        150
+      ],
+      "end": [
+        7850,
+        150
+      ],
+      "thickness": 300,
+      "openings": [
+        {
+          "use": "window",
+          "left": 1350,
+          "width": 1500
+        }
+      ],
+      "stands": "right"
+    },
+    {
+      "start": [
+        150,
+        4850
+      ],
+      "end": [
+        7850,
+        4850
+      ],
+      "thickness": 300,
+      "openings": [
+        {
+          "use": "window",
+          "left": 5850,
+          "width": 1000
+        }
+      ],
+      "stands": "left"
+    },
+    {
+      "start": [
+        5060,
+        150
+      ],
+      "end": [
+        5060,
+        4850
+      ],
+      "thickness": 120,
+      "openings": [
+        {
+          "use": "door",
+          "left": 850,
+          "width": 900
+        }
+      ],
+      "stands": "inner"
+    },
+    {
+      "start": [
+        7850,
+        150
+      ],
+      "end": [
+        7850,
+        4850
+      ],
+      "thickness": 300,
+      "openings": [],
+      "stands": "right"
+    }
+  ],
+  "unclear": []
+}

@@ -1,0 +1,23 @@
+{
+  "walls": [
+    {
+      "start": [
+        0,
+        -100
+      ],
+      "end": [
+        6000,
+        -100
+      ],
+      "thickness": 200,
+      "openings": [
+        {
+          "use": "window",
+          "left": 2000,
+          "width": 1500
+        }
+      ]
+    }
+  ],
+  "unclear": []
+}

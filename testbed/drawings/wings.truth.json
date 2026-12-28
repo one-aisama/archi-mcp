@@ -1,0 +1,61 @@
+{
+  "walls": [
+    {
+      "start": [
+        0,
+        -100
+      ],
+      "end": [
+        1900,
+        -100
+      ],
+      "thickness": 200,
+      "openings": []
+    },
+    {
+      "start": [
+        1900,
+        -3000
+      ],
+      "end": [
+        1900,
+        -100
+      ],
+      "thickness": 200,
+      "openings": []
+    },
+    {
+      "start": [
+        4100,
+        -3000
+      ],
+      "end": [
+        4100,
+        -100
+      ],
+      "thickness": 200,
+      "openings": []
+    },
+    {
+      "start": [
+        4100,
+        -100
+      ],
+      "end": [
+        6000,
+        -100
+      ],
+      "thickness": 200,
+      "openings": []
+    }
+  ],
+  "unclear": [
+    {
+      "at": [
+        3000,
+        -100
+      ],
+      "contains": "two walls"
+    }
+  ]
+}

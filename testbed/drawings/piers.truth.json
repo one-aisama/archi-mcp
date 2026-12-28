@@ -1,0 +1,28 @@
+{
+  "walls": [
+    {
+      "start": [
+        0,
+        150
+      ],
+      "end": [
+        4000,
+        150
+      ],
+      "thickness": 300,
+      "openings": [
+        {
+          "use": null,
+          "left": 1000,
+          "width": 1000
+        },
+        {
+          "use": null,
+          "left": 2200,
+          "width": 1000
+        }
+      ]
+    }
+  ],
+  "unclear": []
+}

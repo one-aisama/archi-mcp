@@ -1,0 +1,261 @@
+"""The built server used the way an agent uses it: every tool, first without Revit, then in a running one.
+
+python testbed/live.py                  what needs no Revit: the guide, drawings, documents, the service for the network
+python testbed/live.py --revit          and a small house in the running Revit, in a new file that is closed at the end
+
+ARCHI_EXE names the program, by default target/debug/archi. ARCHI_REVIT names the Revit when several are running.
+Files and pictures stay in testbed/out.
+"""
+import base64, json, os, secrets, shutil, subprocess, sys, time
+
+sys.stdout.reconfigure(encoding="utf-8")
+HERE = os.path.dirname(os.path.abspath(__file__))
+OUT = os.path.join(HERE, "out")
+EXE = os.environ.get("ARCHI_EXE") or os.path.join(HERE, "..", "target", "debug", "archi" + (".exe" if os.name == "nt" else ""))
+failed, count = [], 0
+
+
+def said(reply):
+    """All words of a reply; a picture in it is only counted."""
+    return json.dumps(reply, ensure_ascii=False, default=len)
+
+
+def ok(what, cond, more=""):
+    global count
+    count += 1
+    if not cond:
+        failed.append(what)
+    print(("  ok   " if cond else "  FAIL ") + what + ("" if cond else "  " + said(more)[:1500]), flush=True)
+    return cond
+
+
+class Mcp:
+    """One JSON object per line in both directions."""
+
+    def __init__(self, *words, **env):
+        self.p = subprocess.Popen([EXE, *words], stdin=subprocess.PIPE, stdout=subprocess.PIPE, env={**os.environ, **env})
+        self.number = 0
+        self.hello = self.ask("initialize", {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "live", "version": "1"}})
+        self.send({"jsonrpc": "2.0", "method": "notifications/initialized"})
+
+    def send(self, message):
+        self.p.stdin.write((json.dumps(message, ensure_ascii=False) + "\n").encode())
+        self.p.stdin.flush()
+
+    def ask(self, method, params):
+        self.number += 1
+        self.send({"jsonrpc": "2.0", "id": self.number, "method": method, "params": params})
+        while True:
+            line = self.p.stdout.readline()
+            if not line:
+                raise SystemExit("the server is gone")
+            reply = json.loads(line)
+            if reply.get("id") == self.number:
+                return reply["result"] if "result" in reply else {"failed": reply["error"]}
+
+    def tool(self, name, **arguments):
+        """The data of one reply. `error` in it means a refusal, `png` is the picture that came with it."""
+        result = self.ask("tools/call", {"name": name, "arguments": arguments})
+        if "failed" in result:
+            return result
+        data = result["structuredContent"]
+        fair = json.loads(next(c["text"] for c in result["content"] if c["type"] == "text")) == data and "missing" in data and "next" in data
+        if not fair or result.get("isError", False) != ("error" in data):
+            ok(f"the reply of {name} keeps the rules of all replies", False, data)
+        image = next((c["data"] for c in result["content"] if c["type"] == "image"), "")
+        return {**data, "png": base64.b64decode(image)}
+
+    def stop(self):
+        self.p.stdin.close()
+        return self.p.wait(timeout=20)
+
+
+def code(data):
+    return data.get("error", {}).get("code")
+
+
+def keep(name, data):
+    """The picture of a reply, for a person to look at."""
+    with open(os.path.join(OUT, name), "wb") as f:
+        f.write(data.get("png", b""))
+    return data.get("png", b"").startswith(b"\x89PNG")
+
+
+def without_revit(mcp):
+    print("the server and its guide")
+    tools = mcp.ask("tools/list", {})["tools"]
+    ok("ten tools", len(tools) == 10, [t["name"] for t in tools])
+    ok("those that change something say so", [t["name"] for t in tools if not t["annotations"]["readOnlyHint"]] == ["revit_file", "revit_run", "document"], tools)
+    start = mcp.tool("archi_guide")
+    ok("the guide begins with the order of work", "revit_status" in said(start), start)
+    topics = next(t for t in tools if t["name"] == "archi_guide")["inputSchema"]["properties"]["topic"]["enum"]
+    whole = [t for t in topics if "error" not in (r := mcp.tool("archi_guide", topic=t)) and "cut" not in r]
+    ok(f"all {len(topics)} topics come whole", whole == topics, whole)
+    ok("the same guide as resources", len(mcp.ask("resources/list", {})["resources"]) >= len(topics))
+
+    print("drawings")
+    plan = os.path.join(HERE, "drawings", "plan.dxf")
+    seen = mcp.tool("drawing_read", path=plan)
+    names = [l["name"] for l in seen["layers"]]
+    ok("the overview names the layers", len(names) > 1, seen)
+    walls, openings = [n for n in names if "wall" in n.lower()], [n for n in names if any(w in n.lower() for w in ("door", "window", "opening"))]
+    read = mcp.tool("drawing_read", path=plan, wall_layers=walls, opening_layers=openings)
+    ok("walls and openings are read", any(w.get("openings") for w in read.get("walls", [])), read)
+    ok("the picture shows them", keep("drawing.png", mcp.tool("drawing_view", path=plan, wall_layers=walls, opening_layers=openings)))
+    ok("a file that is not there is refused", code(mcp.tool("drawing_read", path=os.path.join(OUT, "none.dxf"))) is not None)
+
+    print("documents")
+    # The example of the guide.
+    rows = [["Mark", "Size, mm", "Count"], ["W-1", "1500 x 1400", 4], ["W-2", "1200 x 1400", 2], [{"value": "Total", "colspan": 2, "bold": True}, {"formula": "=SUM(C3:C4)"}]]
+    blocks = [{"heading": "Windows"}, {"table": {"columns_mm": [25, 60, 25], "rows": rows}}]
+    for name in ("windows.xlsx", "windows.docx"):
+        if name.endswith("docx"):
+            rows[-1][1] = 6
+        made = mcp.tool("document", path=os.path.join(OUT, name), blocks=blocks, replace=True)
+        ok(f"{name} is written", "error" not in made and os.path.getsize(os.path.join(OUT, name)) > 1000, made)
+    ok("a file that is there is not replaced by itself", code(mcp.tool("document", path=os.path.join(OUT, "windows.docx"), blocks=blocks)) is not None)
+
+
+def over_the_network():
+    print("the service for an agent on another computer")
+    full, read, at = secrets.token_hex(20), secrets.token_hex(20), "127.0.0.1:8349"
+    service = subprocess.Popen([EXE, "serve", at], env={**os.environ, "ARCHI_SERVE_KEY": full, "ARCHI_SERVE_READ_KEY": read}, stderr=subprocess.DEVNULL)
+    try:
+        time.sleep(2)
+        far = Mcp("connect", f"http://{at}/mcp", ARCHI_REMOTE_KEY=full)
+        ok("the full key gives all tools", len(far.ask("tools/list", {})["tools"]) == 10)
+        ok("and they answer", "error" not in far.tool("archi_guide"))
+        far.stop()
+        reader = Mcp("connect", f"http://{at}/mcp", ARCHI_REMOTE_KEY=read)
+        ok("the key for reading gives only what changes nothing", all(t["annotations"]["readOnlyHint"] for t in reader.ask("tools/list", {})["tools"]))
+        reader.stop()
+    finally:
+        service.kill()
+        service.wait()
+
+
+def in_revit(mcp):
+    print("a house in Revit")
+    status = mcp.tool("revit_status")
+    if not ok("Revit answers", "error" not in status, status):
+        return
+    path = os.path.join(OUT, f"house-{os.getpid()}.rvt")
+    made = mcp.tool("revit_file", action="new", path=path)
+    if not ok("a new file from the template", "error" not in made, made):
+        return
+    doc = path
+    try:
+        house(mcp, doc)
+    finally:
+        # A file on the screen cannot be closed by a program, so another one is opened in its place.
+        other = os.path.join(OUT, f"empty-{os.getpid()}.rvt")
+        mcp.tool("revit_file", action="new", path=other)
+        closed = mcp.tool("revit_file", action="close", document=doc, discard=True)
+        ok("the file is closed without saving", "error" not in closed, closed)
+
+
+def house(mcp, doc):
+    def run(title, *commands, mode="apply"):
+        return mcp.tool("revit_run", document=doc, title=title, mode=mode, commands=[{"name": n, "args": a} for n, a in commands])
+
+    seen = mcp.tool("revit_read", document=doc)
+    ok("the overview of the file", "error" not in seen and seen.get("levels"), seen)
+    level = seen["levels"][0]["name"]
+
+    # The example of the guide, with the level of this template.
+    layers = [{"role": "insulation", "material": None, "thickness_mm": 100}, {"role": "bearing", "material": None, "thickness_mm": 200}]
+    corners = [[0, 0], [6000, 0], [6000, 4000], [0, 4000]]
+    walls = [("wall_type.create", {"id": "WT1", "name": "Exterior 300", "external": True, "layers": layers})]
+    for i, (a, b) in enumerate(zip(corners, corners[1:] + corners[:1]), 1):
+        walls.append(("wall.create", {"id": f"W{i}", "type": "WT1", "level": level, "start_mm": a, "end_mm": b, "line": "core_outside", "outside": "right", "bottom_mm": 0, "height_mm": 3000}))
+    # A different number of openings in every wall tells the sides apart: one to the south, two to the east, three to the north, none to the west.
+    openings = [(f"O{w}{n}", w, 700 + 1100 * n) for w, many in ((1, 1), (2, 2), (3, 3)) for n in range(many)]
+    walls += [("opening.create", {"id": i, "wall": f"W{w}", "left_mm": x, "width_mm": 600, "bottom_mm": 900, "height_mm": 1200}) for i, w, x in openings]
+    trial = run("Walls with openings", *walls, mode="trial")
+    ok("a trial builds and keeps nothing", "error" not in trial and trial.get("applied") is False and len(trial["elements"]) == len(walls), trial)
+    ok("the model is as it was", mcp.tool("revit_read", document=doc, find={"categories": ["OST_Walls"]}).get("total") == 0)
+    done = run("Walls with openings", *walls)
+    ok("the same is applied", "error" not in done and done.get("applied") is True, done)
+    again = run("Walls with openings", *walls)
+    ok("a repeat makes no copies", "error" not in again and all(e.get("already") for e in again["elements"]), again)
+    other = run("Another height", ("wall.create", {**walls[1][1], "height_mm": 3300}))
+    ok("the same id with other values is refused", code(other) == "exists_different", other)
+    ok("and is done by a change", "error" not in (r := run("Higher", *[("wall.change", {"id": f"W{i}", "height_mm": 3200}) for i in range(1, 5)])), r)
+    wrong = run("A wrong type", ("wall.create", {**walls[1][1], "id": "W9", "type": "No such type"}))
+    ok("a wrong name is refused with its place", code(wrong) == "not_found" and "type" in str(wrong["error"].get("where")), wrong)
+    ok("walls are read with their layers", len(mcp.tool("revit_read", document=doc, walls="all").get("walls", [])) == 4)
+
+    floor = mcp.tool("revit_read", document=doc, find={"categories": ["OST_Floors"], "types": True, "limit": 1})
+    ok("types are found by category", floor.get("elements"), floor)
+    r = run("Floor and room", ("floor.create", {"id": "F1", "type": floor["elements"][0]["name"], "level": level, "top_mm": 0, "contour_mm": corners}),
+            ("room.create", {"id": "R1", "level": level, "point_mm": [3000, 2000], "name": "Studio", "number": "1"}))
+    ok("a floor and a room", "error" not in r, r)
+
+    print("what the tool can do itself")
+    r = run("Own code", ("code.run", {"code": 'var walls = new FilteredElementCollector(doc).OfClass(typeof(Wall)).Cast<Wall>().ToList();\nsay($"walls: {walls.Count}");\n'
+                                              "return walls.Where(w => w.Width.Mm() > 250).Select(w => w.Id.Value).ToList();"}), mode="trial")
+    ok("the C# of the guide runs", "error" not in r and "walls: 4" in said(r), r)
+    r = run("Files", ("code.run", {"code": 'System.IO.File.WriteAllText("x", "y"); return null;'}), mode="trial")
+    ok("code that writes files is refused", code(r) == "bad_args", r)
+    r = run("Lower", ("wall.change", {"id": "W1", "height_mm": 2500}))
+    back = run("Undo", ("edit.undo", {}))
+    top = mcp.tool("revit_read", document=doc, walls=["W1"])
+    ok("the last action is taken back", "error" not in r and "error" not in back and "3200" in said(top) and "2500" not in said(top), [back, top])
+    found = mcp.tool("revit_commands", query="put dimensions on the plan")
+    ok("a command is found by words", "job.dimensions" in said(found), found)
+
+    print("views and sheets")
+    views = [("plan_view.create", {"id": "V1", "name": "Plan for the check", "level": level, "scale": 100, "cut_mm": 1200, "bottom_mm": 0, "depth_mm": 0, "detail": "medium", "crop_mm": [-2000, -2000, 8000, 6000], "annotation_crop_mm": [10, 10, 10, 10],
+                                    # The marks of the template's own sections reach far beyond the crop.
+                                    "categories": [{"category": "OST_Sections", "visible": False}, {"category": "OST_Elev", "visible": False}]})]
+    for side in ("south", "east", "north", "west"):
+        views.append(("facade_view.create", {"id": f"V-{side}", "name": f"From the {side}", "side": side, "box_mm": {"min": [-1000, -1000, -200], "max": [7000, 10000, 3600]}, "scale": 100, "detail": "medium"}))
+    r = run("Views", *views)
+    ok("a plan and four elevations", "error" not in r, r)
+    ok("dimensions of the plan", "error" not in (r := run("Dimensions", ("job.dimensions", {"view": "V1"}))), r)
+    ok("tags of the rooms", "error" not in (r := run("Tags", ("tag.all", {"view": "V1", "categories": [{"category": "OST_Rooms"}]}))), r)
+    r = run("Schedule", ("schedule.create", {"id": "S1", "name": "Walls for the check", "category": "walls", "fields": [{"field": "OST_Walls"}]}))
+    ok("a wrong field of a schedule is refused, not built", "error" in r, r)
+    blocks = mcp.tool("revit_read", document=doc, find={"categories": ["OST_TitleBlocks"], "types": True, "limit": 1})
+    if blocks.get("elements"):
+        r = run("Sheet", ("job.sheet", {"number": "A-901", "name": "Check", "title_block": blocks["elements"][0]["uid"], "contents": [{"view": "Plan for the check"}, {"view": "From the west"}]}))
+        if ok("a sheet from one description", "error" not in r, r):
+            pdf = os.path.join(OUT, f"sheet-{os.getpid()}.pdf")
+            r = run("PDF", ("export.pdf", {"sheets": [{"sheet": "A-901"}], "path": pdf}))
+            ok("and its PDF", "error" not in r and os.path.isfile(pdf), r)
+            ok("a picture of the sheet", keep("sheet.png", mcp.tool("revit_view", document=doc, view="A-901")))
+    else:
+        print("  -    this template has no title block: no sheet")
+    ok("a picture of the plan", keep("plan.png", mcp.tool("revit_view", document=doc, view="Plan for the check")))
+    for side in ("south", "east", "north", "west"):
+        ok(f"a picture from the {side}", keep(f"{side}.png", mcp.tool("revit_view", document=doc, view=f"From the {side}")) and keep(f"{side}-3d.png", mcp.tool("revit_view", document=doc, **{"from": side})))
+    # Which wall a view looks at is told by its direction: it points from the model to the viewer.
+    r = run("Directions", ("code.run", {"code": 'return new FilteredElementCollector(doc).OfClass(typeof(ViewSection)).Cast<ViewSection>().Where(v => v.Name.StartsWith("From the ")).ToDictionary(v => v.Name, v => $"{Math.Round(v.ViewDirection.X)} {Math.Round(v.ViewDirection.Y)}");'}), mode="trial")
+    told = said(r).replace("-0", "0")
+    ok("each elevation looks from its own side", all(f'"From the {s}": "{d}"' in told for s, d in (("south", "0 -1"), ("east", "1 0"), ("north", "0 1"), ("west", "-1 0"))), r)
+
+    print("terrain")
+    land = [[-5000, -5000, 0], [11000, -5000, 0], [11000, 9000, 500], [-5000, 9000, 500]]
+    r = run("Terrain", ("terrain.create", {"id": "T1", "level": level, "points": [{"at_mm": p} for p in land]}))
+    if ok("terrain", "error" not in r, r):
+        number = mcp.tool("revit_read", document=doc, find={"kinds": ["terrain"], "return": {"geometry": True}})
+        ident = str(number["elements"][0].get("element_id") or number["elements"][0].get("id"))
+        r = run("Pit", ("floor.create", {"id": "F2", "type": floor["elements"][0]["name"], "level": level, "top_mm": 0, "contour_mm": [[1000, 1000], [5000, 1000], [5000, 3000], [1000, 3000]]}),
+                ("terrain.excavate", {"terrain": ident, "elements": [{"element": "F2"}]}), mode="trial")
+        ok("terrain is found by its number in Revit", code(r) != "not_found", [ident, r])
+    print("checks")
+    for name, args in (("check.model", {}), ("check.sheets", {}), ("job.volumes", {})):
+        ok(name, "error" not in (r := run(name, (name, args), mode="trial")), r)
+
+
+if __name__ == "__main__":
+    shutil.rmtree(OUT, ignore_errors=True)
+    os.makedirs(OUT)
+    server = Mcp()
+    without_revit(server)
+    over_the_network()
+    if "--revit" in sys.argv:
+        in_revit(server)
+    ok("the server ends when the agent leaves", server.stop() == 0)
+    print(f"\n{count - len(failed)} of {count} passed" + (f"; failed: {'; '.join(failed)}" if failed else ""))
+    sys.exit(1 if failed else 0)

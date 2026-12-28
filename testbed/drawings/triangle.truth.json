@@ -1,0 +1,44 @@
+{
+  "walls": [
+    {
+      "start": [
+        173.21,
+        100
+      ],
+      "end": [
+        3000,
+        4996.15
+      ],
+      "thickness": 200,
+      "openings": [],
+      "stands": "left"
+    },
+    {
+      "start": [
+        173.21,
+        100
+      ],
+      "end": [
+        5826.79,
+        100
+      ],
+      "thickness": 200,
+      "openings": [],
+      "stands": "right"
+    },
+    {
+      "start": [
+        3000,
+        4996.15
+      ],
+      "end": [
+        5826.79,
+        100
+      ],
+      "thickness": 200,
+      "openings": [],
+      "stands": "left"
+    }
+  ],
+  "unclear": []
+}

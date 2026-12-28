@@ -1,0 +1,601 @@
+build a 400 mm exterior wall	wall.create
+partition between the kitchen and the hallway	wall.create
+round wall in the lobby	wall.create
+raise the walls up to the roof	wall.fit
+change the type of all the exterior walls	element.retype
+add an insulation layer to the wall	wall_type.change|wall_type.create
+wall with brick at the bottom and plaster above	stacked_wall.create
+walls don't meet cleanly at the corner	wall.join_end
+put in a 1500 by 1400 window	window.create
+entrance door in the vestibule	door.create
+the door swings the wrong way	door.change
+move the window half a meter to the left	window.change|element.move
+swap all the windows on the facade for different ones	element.retype
+punch a hole in the wall for ventilation	opening.create|job.holes
+arched opening in the wall	wall.change|wall.create
+baseboard around the room	wall_sweep.create
+rustication grooves on the facade	wall_sweep.create
+make a curtain wall across the whole facade	curtain_wall.create
+divide the curtain wall with mullions every 1200	curtain_wall.change|curtain_wall.create|curtain_type.create|curtain_type.change
+door in a glass partition	curtain_wall.create|curtain_wall.change
+paint the wall a different color	element.paint
+floor slab over the ground floor	floor.create
+bathroom floor 20 mm lower	floor.create|floor.change
+slope to the floor drain in the shower	floor.create|floor.change
+opening in the floor for a riser pipe	floor_opening.create|job.holes
+elevator shaft through all floors	shaft.create
+suspended ceiling at 2700	ceiling.create
+gable roof with a 600 overhang	roof.create
+flat roof sloping to the drain	roof.create
+dormer window on the roof	dormer.create
+gutter along the roof edge	roof_edge.create
+box in the underside of the eaves	roof_soffit.create
+make a ramp	ramp.create
+stair from the second to the third floor	stair.create
+winder steps	stair.create|stair.change
+guardrail on the balcony	railing.create
+handrail along the stair	railing.create|stair.change|stair.create
+same stair on all floors	stair_multistory.create
+will I hit my head under the stair flight	check.clearance
+number the treads on the plan	stair.marks
+place columns on the grid	column.create
+beam between the columns	beam.create
+floor joists at 600 spacing	beam_system.create
+roof truss	truss.create
+strip footing under the load-bearing walls	wall_footing.create
+300 mm raft foundation	foundation_slab.create
+pad footing under a column	footing.create
+diagonal brace between the columns	brace.create
+cope the beam at the column	beam.cope
+reinforce the floor slab	job.rebar_slab
+stirrups in the column	job.rebar_column|rebar.create
+add a floor	level.create
+set out grid lines at 6 meter spacing	grid.create
+rename grid line 3 to 4	grid.change|element.rename
+put the grid bubbles outside the dimensions at the bottom and left	view.datums
+level heads run into the section, move them away	view.datums
+the second floor elevation should be 3.300	level.change
+rotate the plan to north	plan_view.change|location.change|project.rotate
+real-world elevation of the building's zero level	location.change|location.create|coordinates.at_point
+copy the grids from the architectural model	copy_between|project.take
+place rooms on the whole floor	job.rooms
+number the rooms in order	job.numbering
+living and total area of the apartments	job.apartments
+a room isn't enclosed	check.model|room_separator.create
+color the plan by apartment	color_scheme.create|color_scheme.apply|color_legend.create
+work out how much tile we need	job.volumes|job.finishes
+how much paint is needed for the walls	job.volumes|job.finishes
+room finishes: wallpaper and laminate	job.finishes
+room schedule	schedule.create
+building footprint area	area.create|area_scheme.create|area_plan.create
+cut a section through the stair	section_view.create
+elevation from the courtyard side	facade_view.create
+second floor plan	plan_view.create
+interior elevations of the bathroom	job.room_views
+enlarged detail of the junction	callout.create|section_view.create|drafting_view.create
+3D view without the roof	model_view.create
+eye-level view from the living room	camera_view.create
+set the scale to 1:50	plan_view.change|section_view.change|facade_view.change|ceiling_plan.change|callout.change|drafting_view.change|model_view.change|area_plan.change|legend.change|view_template.change
+why can't I see the beam	check.visible
+remove the furniture from the plan	plan_view.change|view.look|view_template.change
+fill the load-bearing walls solid black	view_filter.create|plan_view.change|view.look
+show only new construction	phase_filter.create|phase_filter.change|plan_view.change
+same graphic settings for all plans	view_template.create|view.apply_template
+crop the plan to the building	plan_view.change|scope_box.create
+ceiling plan	ceiling_plan.create
+set the plan cut plane at 1500	plan_view.change|plan_region.create
+make a copy of the plan for dimensions	view.copy
+lines on the plan are too thick	object_style.change|object_style.create|view.linework|line_style.change|plan_view.change|view.look
+see-through walls in 3D	model_view.change|model_view.create|view.look|view_filter.create
+show EI60 doors in red	view_filter.create|view.look
+blank sheet for a detail not tied to the model	drafting_view.create
+put together the sheets of the drawing set	job.sheets|sheet.create|sheet_collection.create
+put the plan on an A1 sheet	sheet_view.create|job.sheets
+put the view title above the plan, not below it	sheet_view.change
+the section title on the sheet overlaps the drawing, move it	sheet_view.change
+fill in the title block	sheet.change|element.set
+save all sheets to a single PDF	export.pdf
+export the plans to AutoCAD	export.dwg
+deliver the model in IFC	export.ifc
+save the view as an image	export.image
+symbol legend	legend.create
+sheet index	schedule.create
+revision cloud on the sheet	revision_cloud.create
+add revision 2 to the sheets	revision.create|sheet.change
+check the sheets before submission	check.sheets
+match line between the two halves of the plan	matchline.create
+put the plans in the same spot on every sheet	guide_grid.create|sheet_view.change|job.sheets
+dimension the grids	job.dimensions
+dimension string along the facade wall	job.dimensions|dimension.create
+dimensions inside the rooms	job.dimensions
+label the doors and windows	tag.all
+room tags with areas	tag.all|tag.create
+write a note on the plan	text_note.create
+spot elevations on the section	spot.create|job.dimensions
+label the roof slope	spot_slope.create
+earth hatching on the detail	region.create
+draw a dashed line	detail_line.create|line_style.create|line_pattern.create
+leader note for the wall layers	tag.create|text_note.create
+replace a word in all the text notes	text.replace
+break line on a detail	detail_item.create
+window schedule	schedule.create
+how many doors of each type	schedule.create|job.volumes
+concrete volume of the structure	job.volumes|schedule.create
+add a column to the schedule	schedule.change
+sort the schedule by floor with totals	schedule.change|schedule.create
+export the schedule to Excel	export.table
+split a long table into two parts on the sheet	sheet_table.change|sheet_table.create
+material quantity schedule	job.volumes|schedule.create
+load a toilet family	family.load|family.library
+furnish the living room	component.create
+new door size 900 by 2100	family_type.create
+add a "Fire Rating" parameter to the doors	parameter.create
+fill in the mark for all windows	element.set|job.numbering
+create a porcelain tile material	material.create
+wood texture on the floor	appearance.create|appearance.find|material.change|material.create
+custom complex-shaped element right in the project	in_place.create
+delete unused types	unused.delete
+bring wall types over from another project	copy_between|project.take
+rename all types by one rule	element.rename
+raise the outlets by 300 mm	component.change|element.move
+the system isn't connected	check.network|check.electric
+run a duct along the corridor	network.run|network.route|duct.create
+sloped sewer pipe	pipe.create|network.run
+tray for cables	cable_tray.create
+wire the outlets to the panel	circuit.create
+panel schedule	panel_schedule.create
+wiring on the lighting plan	circuit.wires|wire.create
+lay out light fixtures in rows	component.create|element.array
+copy the third floor to the five above	element.copy
+mirror the apartment	element.mirror
+rotate the table 90 degrees	element.rotate|component.change
+repeat the columns every 6 m	element.array
+delete the extra wall	element.delete
+trim the wall to the adjacent one	element.extend|element.corner
+join the walls and the floor slab	element.join
+line the wall up with the grid line	element.move|wall.change
+lock the grids so nobody moves them	element.pin
+group the bathroom	group.create
+undo the last thing	edit.undo
+move the elements up a level	element.relevel|element.move
+split the wall in two	element.split
+cut the wall into pour sections	parts.divide
+pipes run into the beams	check.clash
+check the model for errors	check.model
+identical elements are stacked on top of each other	check.model
+link in the structural engineer's model	link_revit.create
+update the links	link.reload
+underlay a plan from AutoCAD	link_cad.create
+workset for the facade	workset.create|workset.set
+push my changes to the shared file	worksharing.sync
+second layout option	design_option.create
+partition to be demolished	element.set
+what changed in the model since the last version	compare
+site terrain	terrain.create|terrain.import
+property line	property_line.create
+excavation for the house	terrain.excavate
+logo on the facade	decal.create
+3D lettering on the sign	model_text.create
+create a wall between two points	wall.create
+add a door to the wall	door.create
+export all sheets to pdf	export.pdf
+tag all rooms	tag.all
+door schedule	schedule.create
+place furniture family	component.create
+rotate element 90 degrees	element.rotate
+why is the beam not visible in plan	check.visible
+dimension grid lines	job.dimensions|dimension.create
+create a sheet with title block	sheet.create
+place view on sheet	sheet_view.create|job.sheets
+hide category in view	plan_view.change|view_template.change|view.look
+mirror apartment	element.mirror
+clash detection	check.clash
+wheelchair ramp	ramp.create
+split wall	element.split
+load family from file	family.load
+change wall type	element.retype|wall_type.change|wall.change
+section view	section_view.create
+join geometry	element.join
+copy to other levels	element.copy
+set parameter value	element.set
+create material	material.create
+link revit model	link_revit.create
+reflected ceiling plan	ceiling_plan.create
+room finishes	job.finishes
+topography from points	terrain.create|terrain.import
+guard railing	railing.create
+curtain wall panels	curtain_wall.create|curtain_wall.change|curtain_type.create|curtain_type.change
+stairs between levels	stair.create
+new level	level.create
+renumber rooms	job.numbering
+purge unused	unused.delete
+run my own code	code.run
+color fill by room	color_scheme.create|color_scheme.apply
+view template	view_template.create
+override line color of an element	view.look
+shared parameter	parameter.create
+export dwg	export.dwg
+undo last change	edit.undo
+punch a hole in the wall for a pipe	opening.create|job.holes
+why doesn't the window cut the wall	check.model|element.cut
+heated tile floor in the bathroom	job.finishes|floor.create|floor_type.create
+change the roof pitch to thirty degrees	roof.change|roof.create
+how many steps will there be between the floors	stair.create
+put columns at the grid intersections	column.create
+letter the grid lines going vertically	job.numbering|element.rename|grid.change
+work out the living area of each apartment	job.apartments
+why isn't the furniture showing on the plan	check.visible
+run a dimension string along the exterior walls	job.dimensions|dimension.create
+put the architectural drawing set into one PDF	export.pdf|export.album|job.sheets
+how many bricks will the house take	job.volumes
+add a fire rating parameter to all partitions	parameter.create|element.set
+mirror the left block over to the right	element.mirror
+run the drains from the toilets to the stack	network.run|network.tie|network.route|pipe.create
+make the terrain from the surveyor's points	terrain.import|terrain.create
+bring in the consultants' structural model as a link	link_revit.create
+build an interior partition of aerated concrete blocks	wall.create
+bathroom doors swing the wrong way	door.change
+suspended ceiling in the corridor at 2.7	ceiling.create
+where should the roof drains go?	roof.create|roof.change|component.create
+balcony guard one meter twenty high	railing.create
+pour a strip footing under the load-bearing walls	wall_footing.create
+phase two: what we demolish and what we build	phase.create|phase_filter.create|element.set
+color the rooms by use	color_scheme.create|color_scheme.apply
+section through the stairwell	section_view.create
+tag all the windows on the floor	tag.all
+new A1 sheet with our title block	sheet.create
+room finish schedule	job.finishes|schedule.create
+duplicate the wall type at 380 thick	type.copy|wall_type.create
+join these two walls at the corner	element.corner|wall.join_end|element.join
+400 by 200 duct under the ceiling	duct.create|network.run
+set the building on the site at the right elevation	coordinates.at_point|location.create|location.change
+export the model to IFC for plan review	export.ifc
+trim the wall to the underside of the roof	wall.fit
+curtain wall across the whole ground floor facade	curtain_wall.create
+floor opening for the stair	floor_opening.create|shaft.create
+form a valley where the two roof slopes meet	roof.create|roof.change|element.join
+wheelchair ramp at the entrance	ramp.create
+roof truss with a twelve meter span	truss.create
+raise the second floor by 300 mm	level.change|element.move
+apartment area breakdown for the block with balcony factors	job.apartments
+hide the linked file in this view only	view.look|plan_view.change
+the insulation hatch in the detail is wrong	batting.change|batting.create|region.change|region.create|fill_pattern.change|material.change
+add revision no. 2 with a cloud	revision.create|revision_cloud.create
+door schedule with counts per floor	schedule.create
+change the hatch and color of the brick	material.change
+move the partition half a meter to the left	element.move|wall.change
+place outlets in the kitchen along the backsplash	component.create
+dig out the pit for the basement	terrain.excavate
+check for pipes clashing with beams	check.clash
+cut an arched opening between the kitchen and living room	wall.change|wall.create
+replace all windows with three-pane casements	element.retype
+floor build-up: screed, insulation, laminate	floor_type.create|floor_type.change
+flat roof with tapered falls to the drains	roof.create
+railing along one side of the stair flight	railing.create|stair.change|stair.create
+two layout options for the ground floor	design_option.create
+why does it say the room isn't enclosed?	check.model|room_separator.create
+draw the roof-to-parapet junction detail	callout.create|drafting_view.create|section_view.create
+leader with a note about waterproofing	text_note.create
+renumber the sheets in order again	job.numbering
+concrete volume of all the slabs	job.volumes|schedule.create
+load a washbasin family from the folder	family.load
+repeat the column ten times at a set spacing	element.array
+panel in the corridor and the circuits from it	circuit.create|component.create
+label the contour lines on the site plan	contour_label.create
+turn on worksets for collaboration	worksharing.enable
+break the wall layers into separate pieces	parts.create
+900 clear width for the doorway	family_type.create|family_type.change|door.change|door.create
+tile the bathroom walls with porcelain	job.finishes|element.paint
+increase the roof overhang to 600	roof.change|roof.create
+winder treads at the turn of the stair	stair.create|stair.change
+pile field under the corner part	footing.create|element.array
+set up shared coordinates with the site plan	coordinates.acquire|coordinates.at_point|coordinates.publish|location.create
+floor area measured to the outer face of the walls	area.create|area_scheme.create|area_plan.create
+make a 3D view of just one apartment	model_view.create
+hidden edges as dashed lines	view.linework|detail_line.create|line_style.create|object_style.change|line_pattern.create
+line up the viewports neatly on the sheet	sheet_view.change|sheet_view.create|guide_grid.create|job.sheets
+calculate the paint area net of openings	job.volumes|job.finishes
+set a parameter on all doors	element.set
+put it back how it was, undo the last step	edit.undo
+size the heating pipes from the flow	job.size_network|pipe.change|pipe.create|network.sizes
+parking for twenty cars next to the house	terrain_area.create|component.create
+what warnings are there in the model?	check.model
+tie the bottom of the wall to the basement level	wall.change|element.relevel|element.set
+show window swings on the elevation	facade_view.change|view.look|object_style.change|view_template.change
+sump pit in the garage floor slab	floor_opening.create|in_place.create
+skylight in the roof slope	component.create|dormer.create|roof_opening.create
+plan view depth, the foundation is showing	plan_view.change|plan_region.create
+height marks on the section	spot.create|job.dimensions
+dump the schedule to Excel	export.table
+remove all unused types and families	unused.delete
+disconnect these pipes and reconnect them	network.connect
+save the sheets to DWG for the contractor	export.dwg
+cut an opening for the duct	opening.create|job.holes
+swap all interior doors to 800 wide	element.retype
+add a ceiling grid in the open office	ceiling.create
+put a gutter along the eaves	roof_edge.create
+make the stair two metres wide	stair.change|stair.create
+place a steel beam between these columns	beam.create
+renumber the grids from left to right	job.numbering
+tag every room with name and area	tag.all|tag.create
+apply the view template to all floor plans	view.apply_template
+dimension the grid spacing on level one	job.dimensions|dimension.create
+create a sheet set for permit submission	job.sheets|print_set.create|sheet_collection.create|sheet.create
+material takeoff for all exterior walls	job.volumes|schedule.create
+change the family type of selected chairs	element.retype
+align these walls to grid B	element.move|wall.change
+connect the sprinkler heads to the main	network.tie|network.connect
+grade a flat pad for the building	terrain.pad|site_pad.create
+reload the structural link and check positions	link.reload|check.link
+colour the plan by department	color_scheme.create|color_scheme.apply
+show demolished walls dashed in this view	phase_filter.create|phase_filter.change|plan_view.change
+flat roof over the garage extension	roof.create
+add a handrail to the ramp	railing.create
+isolated footings under every column	footing.create
+issue revision C on the affected sheets	revision.create|revision.change|sheet.change
+count light fixtures per room	schedule.create|job.volumes
+sync my changes to the central model	worksharing.sync
+put a partition between the kitchen and the living room	wall.create
+can the door open the other way?	door.change
+paint this wall a warm beige	element.paint
+set chairs around the dining table	component.create|element.array
+how many square meters of tile will the bathroom take?	job.volumes|job.finishes
+make the bedroom window wider	element.retype|family_type.create|family_type.change|window.change
+show me the room in 3D, as if I'm standing inside	camera_view.create
+get rid of that stupid wardrobe	element.delete
+lay herringbone parquet in the entry hall	job.finishes|floor.create|floor_type.create
+drop the corridor ceiling by 15 cm	ceiling.change|element.move
+label the room names with areas	tag.all|tag.create
+put recessed downlights over the countertop	component.create
+make an archway instead of the door	wall.change|wall.create|opening.create
+I want to look at the apartment from above with no roof	model_view.create|plan_view.create
+move the sofa closer to the window	element.move|component.change
+what does this wall look like head-on?	facade_view.create|job.room_views
+a picture of the living room with lighting for the client	view.render|export.image|camera_view.create
+baseboard all the way around the room	wall_sweep.create
+number the sheets of the set in order	job.numbering
+fill in the lead architect's name in every title block	element.set|sheet.change
+put all the floor plans into one PDF	export.pdf
+which rooms have no numbers?	job.numbering|schedule.create|check.model
+door and window schedule onto a sheet	schedule.create|sheet_table.create
+mark revision 2 with a cloud	revision_cloud.create|revision.create
+align the views on the sheets to one grid	guide_grid.create|sheet_view.change
+check the model for warnings before submission	check.model
+room schedule for the second floor	schedule.create
+throw dimension strings on the grids	job.dimensions|dimension.create
+key project figures: gross and usable area	job.apartments|area.create|area_scheme.create|schedule.create
+hide the linked structural file on the elevations	view.look|facade_view.change|view_template.change|link_revit.change
+apply the view template to all sections	view.apply_template
+export the drawing set to dwg for the consultants	export.dwg
+section 1-1 through the stairwell	section_view.create
+door tags where they were missed	tag.all
+lay out the grid at 6 meter spacing	grid.create
+400 mm raft slab under the whole building	foundation_slab.create
+C1 columns at the grid intersections	column.create
+put rebar in this beam	job.rebar_beam|rebar.create
+40 mm cover on the foundations	rebar.cover|rebar_cover.create
+rebar schedule by steel grade	job.rebar_schedule|schedule.create
+concrete volume of the floor slabs, floor by floor	job.volumes|schedule.create
+opening in the slab for the vent shaft	floor_opening.create|shaft.create|job.holes
+roof truss with an 18 m span	truss.create
+are there any columns hanging with nothing under them?	check.supports|analytical.check
+bracing for the steel frame in the end bays	brace.create
+strip foundation under the bearing walls	wall_footing.create
+steel quantity schedule	job.rebar_steel|job.rebar_schedule|job.volumes|schedule.create
+connect the beam to the column	steel_joint.create|element.join|beam.cope
+show only the structure	view_filter.create|plan_view.change|view.look|model_view.change|view_template.change
+bottom elevation of the grade beam on the section	spot.create
+pile field at 900 spacing	footing.create|element.array
+show the analytical model of the frame	job.analytical_model|analytical_member.create
+change the girder section to a 30B1 I-beam	element.retype|beam.change|family_type.create
+run heating pipes to the radiators	network.tie|network.run|network.route
+pick the duct diameter from the airflow	job.size_network|duct.change|duct.create
+sewer fall of 2 cm per meter	pipe.create|pipe.change|network.run
+outlets 300 above the floor	component.create|component.change
+find where ducts hit beams	check.clash
+put the lights on one circuit to the panel	circuit.create
+pipe schedule with lengths by diameter	schedule.create
+stack S1 from the first to the fifth floor	network.run|pipe.create
+is anything left unconnected in the cold water system?	check.network
+load on panel DP-1	panel_schedule.create|check.electric|circuit.create
+isometric of the CW1 system	model_view.create
+put an air handling unit on the roof	component.create
+heat loss room by room	check.space_loads
+color the ducts by system	color_scheme.create|color_scheme.apply|view_filter.create
+cable tray along the corridor under the ceiling	cable_tray.create|network.run
+sleeves where pipes pass through walls	job.holes
+shutoff valve on the incoming water line	network.insert
+create a level at elevation +3.300	level.create
+change the "Comments" parameter on the selected elements	element.set
+build the site toposurface from CSV points	terrain.import|terrain.create
+reload the architectural link after their changes	link.reload
+synchronize my local copy with the central file	worksharing.sync
+calculate the cut volume for the excavation	terrain.volumes|terrain.excavate
+get shared coordinates from the linked site plan	coordinates.acquire|coordinates.at_point
+assign a workset to the new walls	workset.set
+dimension all walls on this floor plan	job.dimensions|dimension.create
+export schedules to Excel	export.table
+who currently owns this element?	worksharing.info
+create a sheet with A1 title block	sheet.create
+tag every room in the active view	tag.all
+check clashes between ducts and structural framing	check.clash
+copy levels and grids from linked model	copy_between|project.take
+place parking spaces along the driveway	component.create|element.array|terrain_area.create
+rename views according to naming standard	element.rename
+purge unused families	unused.delete
+section box around selected elements	model_view.create|model_view.change
+mirror the apartment layout about axis 3	element.mirror
+calculate total floor area by department	schedule.create|area.create|area_scheme.create
+add a curtain wall on the south facade	curtain_wall.create
+attach wall tops to the roof	wall.fit
+export model to IFC	export.ifc
+set project phase to demolition for old partitions	element.set
+load a family from a file	family.load
+highlight elements missing fire rating	view_filter.create|view.look
+connect pipe fittings automatically	network.connect|network.run
+split the building block into apartments by their outlines	job.apartments
+calculate living and total area of the apartments	job.apartments
+does the kids' room get enough sunlight?	check.sun
+make a bay window on the second floor	wall.create|window.create|component.create
+cut back the rafters for the hip roof	element.extend|beam.cope|element.cut|beam.change
+two-flight stair between floors	stair.create
+put a railing along the balcony edge	railing.create
+color the school plan by room function	color_scheme.create|color_scheme.apply
+how long is the escape route from the farthest classroom	check.path
+will a gurney fit through into the ward	check.clearance|check.path
+set out toilets and sinks in the restroom block	component.create
+curtain wall on the main facade with a one and a half meter grid	curtain_wall.create
+accessible ramp at the entrance	ramp.create
+reinforce the floor slab with a 200x200 mesh	job.rebar_slab|rebar_area.create
+ties in column C-1, closer spacing near the supports	job.rebar_column|rebar.create
+steel quantities by rebar grade	job.rebar_steel|job.rebar_schedule|schedule.create|job.volumes
+continuous footing beneath the bearing walls	wall_footing.create
+opening in the cast-in-place slab for a shaft	floor_opening.create|shaft.create|job.holes
+pile field at 1.8 m spacing	footing.create|element.array
+put 30Sh1 I-sections along the grids	beam.create|column.create
+bolted beam-to-column connection detail	steel_joint.create|callout.create|drafting_view.create
+vertical cross bracing between the columns	brace.create
+24 meter span truss over the gym	truss.create
+how many tonnes of steel are in the frame	job.volumes|schedule.create
+run the supply duct along the corridor	network.run|network.route|duct.create
+size the duct by air velocity	job.size_network|duct.change|duct.create
+lay out diffusers on the ceiling grid	component.create|element.array
+ventilation equipment schedule for systems SA1 and EA1	schedule.create
+where do the ducts cut into the beams?	check.clash
+insulation on all heating pipes	pipe_insulation.create
+0.02 sewer slope along the whole run	pipe.change|pipe.create|network.run
+hook the fixtures up to the CW1 and HW1 risers	network.tie|network.connect|network.system
+water supply isometric for a sheet	model_view.create
+count fittings and valves by diameter	schedule.create|job.volumes
+scatter outlets around the offices	component.create
+put the lights on one circuit to lighting panel LP-2	circuit.create
+cable trays under the ceiling of the mechanical floor	cable_tray.create|network.run
+is phase three overloaded?	check.electric
+single-line data for the panels, as a table	panel_schedule.create
+site terrain from the survey points	terrain.import|terrain.create
+seat the building at elevation 152.40	location.create|location.change|coordinates.at_point
+cut and fill volumes for the excavation	terrain.volumes|terrain.excavate
+draw driveways and a twenty-car parking lot	terrain_area.create|component.create
+property boundaries with bearings and lengths	property_line.create
+rotate true north by 17 degrees	location.change|location.create|project.rotate
+link in the structural set by shared coordinates	link_revit.create
+copy the levels from the architectural model and monitor them	link.watch|copy_between|project.take
+sort the elements into worksets	workset.set
+sync with central and release everything	worksharing.sync
+clashes between pipes and structure	check.clash
+who was the last to change this wall?	worksharing.info
+clean out unused families, the file is bloated	unused.delete
+export IFC for plan review	export.ifc
+masonry volume schedule by floor	job.volumes|schedule.create
+how many square meters of plaster after deducting openings	job.volumes|job.finishes
+add a price and total column to the table	schedule.change|schedule.create
+concrete volume by pour section	job.volumes|schedule.create|parts.divide
+put dimensions between the grid lines	job.dimensions|dimension.create
+tag all the windows at once	tag.all
+leader listing the roof build-up	tag.create|text_note.create
+cornice detail at 1:10	callout.create|section_view.create|drafting_view.create
+revision cloud around the changed area	revision_cloud.create
+number the sheets in order starting from A-05	job.numbering
+fill in the title block on all sheets	element.set|sheet.change
+apply the view template to the plans	view.apply_template
+print the drawing set to one PDF file	export.pdf
+show the building cut open in 3D	model_view.create
+render a street view for the client	view.render|export.image|camera_view.create
+how will the shadow fall at noon in March	view.shadows
+can we take out this partition and merge the kitchen with the living room?	element.delete
+split the project into phases: demolition and new work	phase.create
+two attic layout options to compare	design_option.create
+what warnings have piled up in the model	check.model
+lay out structural grid at 7.2 m	grid.create
+add a parapet around the flat roof	wall.create
+mirror the left wing to the right	element.mirror
+array parking bollards every two meters	element.array
+create a door schedule with fire ratings	schedule.create
+export floor plans to DWG	export.dwg
+convert room areas to square feet	units.set
+tag all untagged ducts in this view	tag.all
+run interference check between sprinklers and ceilings	check.clash
+size pipes based on flow	job.size_network|pipe.change|network.sizes|pipe.create
+route conduit from panel to rooftop unit	conduit.create|network.run|network.route
+set up sheets from an Excel list	job.sheets|sheet.create|import.table
+pin all linked models	element.pin
+create dependent views split by scope box	view.copy|scope_box.create
+color filter walls by fire rating	view_filter.create
+relinquish my borrowed elements	worksharing.sync
+place a toposolid from the survey CSV	terrain.import|terrain.create
+add shear studs to composite beams	steel_studs.create|element.set|beam.change
+renumber rooms clockwise on level 3	job.numbering
+swap all casement windows for sliding ones	element.retype
+make a walkthrough animation of the lobby	walkthrough.create
+calculate window-to-wall ratio per facade	schedule.create|job.volumes
+join geometry between floors and walls	element.join
+transfer project standards from the template file	copy_between|project.take
+generate a material takeoff for drywall	job.volumes|schedule.create
+apply a 10 kN force at mid-span of the beam	load_point.create
+line load from the partition onto the beam	load_line.create
+2 kPa live load on the floor slab	load_area.create|load_case.create
+put together the structural analysis model of the floor	job.analytical_model
+fix the column bases rigidly	support.create
+combination of self-weight, live and snow loads	load_combination.create
+have any members come apart in the analytical model	analytical.check
+rigid link between the beam and the slab	analytical_link.create
+show slab deflections in color	analysis.show
+weld a stiffener to the beam	steel_weld.create|steel_plate.create
+gusset at the brace connection	steel_plate.create
+M20 bolts through the splice plate	steel_bolts.create
+anchor bolts for the steel column	steel_anchors.create|job.steel_base
+make the base of the steel column	job.steel_base
+splice two beams with cover plates	job.steel_splice
+beam-to-column connection with angle cleats	steel_joint.create
+which steel connections are available	steel.joint_types
+hole in the steel beam web for a pipe	steel.cut|job.holes
+shear connectors on the beams for a composite slab	steel_studs.create
+polypropylene pipe, range of diameters	network.pipe_type
+put the panel schedule on a sheet	panel_schedule_on_sheet.create
+make the "Facade" workset the active one	workset.change
+which category maps to which IFC class	ifc_export_setup.create
+black and white PDF	pdf_export_setup.create|export.pdf
+number revisions with letters	revision_numbering.create
+section elevations in meters, three decimals, with a plus sign	type.numbers
+write the zero elevation as 0.000 without a plus	type.numbers
+comma instead of a decimal point in numbers	units.set
+dimensions with a space between thousands	units.set|type.numbers
+reinforce the strip footing including the corners	job.rebar_strip
+rebar for the cast-in-place belt and grade beam	job.rebar_strip
+T junction of strip footings: add U-bars	job.rebar_strip
+reinforcement of a cast-in-place stair flight	job.rebar_stair
+rebar for the stair landings and steps	job.rebar_stair
+bar bending schedule with shape sketches on a sheet	job.rebar_bends|schedule.bar_sketch
+table of bent bar sketches	job.rebar_bends|schedule.bar_sketch
+steel usage per element by grade and diameter	job.rebar_steel
+table with my own text on a sheet	free_table.create
+merge cells in the table header	free_table.change|free_table.create
+check the house against building codes	check.building
+where is there no guard at the edge of a floor	check.building
+are room heights and stair widths up to code	check.building
+how many hours of sun does the living room get	check.sun
+will the new house block the neighbors' sunlight	check.sun
+show apartment sun exposure in color on the plan	job.sun_map
+which beams aren't resting on anything	check.supports
+where does a slab bear less than 120 mm on the wall	check.supports
+which columns are floating	check.supports
+where did we forget a column under the beams in the frame	check.supports
+my own tag with its own parameter, an annotation family	family.sign
+which type size to use by default	type.default
+check valve inserted into the duct run	network.insert
+grille on the side face of the duct	network.insert|component.create
+fire damper on the duct	network.insert
+paint the cold water pipes blue	pipe_system_type.change|pipe_system_type.create
+line color of the supply air system	duct_system_type.change|duct_system_type.create
+insulate the heating risers	network.insulate|pipe_insulation.create
+40 mm insulation on all ducts of system SA1	network.insulate|duct_insulation.create
+new type of rubber pipe insulation	insulation_type.create
+roll the cable tray about its own axis	cable_tray.change
+pipe along a polyline with elbows at every corner	network.run|network.connect
+draw a single-line diagram of the panel from data	view.draw
+axonometric diagram of the water supply from coordinates	view.draw
+wall elevation with bars drawn as lines from a file	view.draw
+put together a sheet with a diagram and a table in one command	job.sheet
+sheet from data: title block, view, table and notes	job.sheet
+reissue to PDF only the sheets that changed	export.album
+which sheets changed since the last issue	export.album|revision.create

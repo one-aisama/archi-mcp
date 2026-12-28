@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- For work on the add-in itself: put this file into %APPDATA%\Autodesk\Revit\Addins\2025 with the path of your copy. install.ps1 writes one for everybody else. -->
+<RevitAddIns>
+  <AddIn Type="Application">
+    <Name>Archi</Name>
+    <Assembly>C:\path\to\archi-mcp\revit\bin\Archi.Revit.dll</Assembly>
+    <AddInId>6f0b7c52-3d0e-4a7e-9a41-0c6f1f2a8d25</AddInId>
+    <FullClassName>Archi.Revit.Host</FullClassName>
+    <VendorId>ARCHI</VendorId>
+    <VendorDescription>Archi, github.com/one-aisama/archi-mcp</VendorDescription>
+  </AddIn>
+</RevitAddIns>

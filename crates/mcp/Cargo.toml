@@ -1,0 +1,35 @@
+[package]
+name = "archi-mcp"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Archi: an MCP server that lets AI agents work in Autodesk Revit"
+
+[[bin]]
+name = "archi"
+path = "src/main.rs"
+
+[dependencies]
+archi-core = { path = "../core" }
+archi-drawings = { path = "../drawings" }
+archi-revit = { path = "../revit" }
+axum = { version = "0.8", default-features = false, features = ["http1", "tokio"] }
+base64 = "0.22"
+calamine = "0.40"
+frostem = { version = "1", default-features = false, features = ["english"] }
+quick-xml = "0.42"
+rmcp = { version = "3.17", default-features = false, features = ["server", "transport-io", "transport-streamable-http-server"] }
+rust_xlsxwriter = "0.107"
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order", "float_roundtrip"] }
+sha2 = "0.10"
+tokio = { version = "1", features = ["macros", "net", "rt", "signal", "sync", "time"] }
+# Encryption and trusted certificates are those of the operating system.
+ureq = { version = "3", default-features = false, features = ["native-tls-no-default"] }
+zip = { version = "9", default-features = false, features = ["deflate"] }
+
+[dev-dependencies]
+archi-revit = { path = "../revit", features = ["fake"] }
+png = "0.18"
+tokio = { version = "1", features = ["rt-multi-thread", "sync"] }

@@ -1,0 +1,21 @@
+[package]
+name = "archi-drawings"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Reads DWG, DXF, PDF and IFC drawings into the shared data form"
+
+[lib]
+name = "archi_drawings"
+
+[dependencies]
+archi-core = { path = "../core" }
+encoding_rs = "0.8"
+hayro = "0.10"
+opendwg = "0.1"
+png = "0.18"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tiny-skia = "0.12.0"
+ttf-parser = "0.25.1"

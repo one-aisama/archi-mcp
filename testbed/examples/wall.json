@@ -1,0 +1,102 @@
+{
+  "format": "archi.model/1",
+  "sources": {
+    "plan": {
+      "kind": "drawing",
+      "ref": "wall.dxf",
+      "note": "layer 'Walls'"
+    },
+    "said": {
+      "kind": "designer",
+      "ref": "user",
+      "note": "the storey height and the sill of the window"
+    },
+    "heat": {
+      "kind": "designer",
+      "ref": "user",
+      "note": "the thickness of the insulation"
+    },
+    "guess": {
+      "kind": "assumption",
+      "ref": "agent",
+      "note": "the drawing does not say how thick the plaster is"
+    }
+  },
+  "levels": [
+    {
+      "id": "L1",
+      "name": "Level 1",
+      "elevation_mm": 0,
+      "from": {
+        "*": "said"
+      }
+    }
+  ],
+  "walls": [
+    {
+      "id": "W1",
+      "level": "L1",
+      "external": true,
+      "start_mm": [0, 0],
+      "end_mm": [6000, 0],
+      "line": "core_outside",
+      "outside": "left",
+      "bottom_mm": 0,
+      "height_mm": 3000,
+      "layers": [
+        {
+          "material": "Plaster",
+          "role": "finish",
+          "thickness_mm": 8,
+          "from": {
+            "*": "guess"
+          }
+        },
+        {
+          "material": "Mineral wool",
+          "role": "insulation",
+          "thickness_mm": 110,
+          "from": {
+            "*": "heat"
+          }
+        },
+        {
+          "material": "Concrete",
+          "role": "bearing",
+          "thickness_mm": 200,
+          "from": {
+            "*": "plan"
+          }
+        },
+        {
+          "material": "Plaster",
+          "role": "finish",
+          "thickness_mm": 15,
+          "from": {
+            "*": "guess"
+          }
+        }
+      ],
+      "openings": [
+        {
+          "id": "O1",
+          "use": "window",
+          "left_mm": 2000,
+          "width_mm": 1500,
+          "bottom_mm": 900,
+          "height_mm": 1500,
+          "from": {
+            "*": "plan",
+            "bottom_mm": "said",
+            "height_mm": "said"
+          }
+        }
+      ],
+      "from": {
+        "*": "plan",
+        "height_mm": "said",
+        "bottom_mm": "said"
+      }
+    }
+  ]
+}

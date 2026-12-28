@@ -1,0 +1,12 @@
+# Built
+/target/
+/revit/bin/
+/revit/obj/
+__pycache__/
+
+# Models and families are never a part of the code
+*.rvt
+*.rfa
+*.dwg
+*.stackdump
+/testbed/out/
