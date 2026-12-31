@@ -10,6 +10,7 @@ mod doctor;
 mod document;
 mod drawing;
 mod guide;
+mod lengths;
 mod reply;
 mod revit;
 mod secrets;
@@ -47,7 +48,7 @@ async fn run(words: &[&str]) -> Result<ExitCode, String> {
         ["guide", rest @ ..] => println!("{}", guide::print(rest)?),
         ["key", rest @ ..] => cli::key(rest)?,
         ["connect", url] => cli::connect(url)?,
-        [] | ["doctor"] | ["serve"] | ["serve", _] => return start(words).await,
+        [] | ["--read-only"] | ["doctor"] | ["serve"] | ["serve", _] => return start(words).await,
         _ => return Err(cli::HELP.into()),
     }
     Ok(ExitCode::SUCCESS)
@@ -59,7 +60,8 @@ async fn start(words: &[&str]) -> Result<ExitCode, String> {
     let settings = settings::load(&at)?;
     // A wrong restriction must not be taken for none.
     let only = env("ARCHI_REVIT").map(|pid| pid.trim().parse()).transpose().map_err(|_| "ARCHI_REVIT is the process number of a Revit, a whole number")?;
-    let archi = server::Archi::new(archi_revit::Client::default().only(only), cli::scratch());
+    let mut archi = server::Archi::new(archi_revit::Client::default().only(only), cli::scratch());
+    archi.reader = words == ["--read-only"];
     match words {
         ["doctor"] => return Ok(if doctor::run(&archi, &at).await { ExitCode::SUCCESS } else { ExitCode::FAILURE }),
         ["serve", rest @ ..] => cli::serve(archi, &settings, rest.first().copied()).await?,

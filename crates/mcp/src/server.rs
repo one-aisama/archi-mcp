@@ -23,7 +23,7 @@ pub const INSTRUCTIONS: &str = "Archi works in Autodesk Revit 2025: it reads and
 
 The usual order in Revit: revit_status, what is open; revit_read, what the file has and how its types and levels are named; revit_commands, the command for the task and its fields; revit_run, do it; revit_view, look at what came out. If no command fits, code.run runs your own C# code. Only document, revit_file and revit_run change anything.
 
-Units are millimeters. What you do not know, ask the user, do not make it up. A long job returns a job number: do not repeat the request, take its answer with revit_status.";
+Units are millimeters; in commands a length may also be a text in feet and inches, like 12' 6 1/2\". What you do not know, ask the user, do not make it up. A long job returns a job number: do not repeat the request, take its answer with revit_status.";
 
 pub struct Archi {
     pub revit: Client,
@@ -31,11 +31,18 @@ pub struct Archi {
     pub out: PathBuf,
     /// What each unfinished job was, so that its answer is shown like any other.
     pub jobs: Mutex<HashMap<String, revit::Pending>>,
+    /// Started with `--read-only`: nobody can change anything through it.
+    pub reader: bool,
 }
 
 impl Archi {
     pub fn new(revit: Client, out: PathBuf) -> Self {
-        Self { revit, out, jobs: Mutex::default() }
+        Self { revit, out, jobs: Mutex::default(), reader: false }
+    }
+
+    /// On stdin and stdout there is no key, and the agent is the person's own.
+    fn role(&self, context: &RequestContext<RoleServer>) -> Role {
+        if self.reader { Role::Reader } else { context.extensions.get::<Parts>().and_then(|p| p.extensions.get::<Role>()).copied().unwrap_or(Role::Full) }
     }
 
     pub async fn call(&self, name: &str, arguments: Map<String, Value>) -> Reply {
@@ -73,7 +80,7 @@ impl ServerHandler for Archi {
 
     async fn list_tools(&self, _request: Option<PaginatedRequestParams>, context: RequestContext<RoleServer>) -> Result<ListToolsResult, ErrorData> {
         let mut all = tools::list_tools();
-        if role(&context) == Role::Reader {
+        if self.role(&context) == Role::Reader {
             all.retain(|t| tools::reads(&t.name));
         }
         Ok(ListToolsResult::with_all_items(all))
@@ -81,14 +88,14 @@ impl ServerHandler for Archi {
 
     async fn call_tool(&self, request: CallToolRequestParams, context: RequestContext<RoleServer>) -> Result<CallToolResponse, ErrorData> {
         let remote = context.extensions.get::<Parts>().is_some();
-        let reply = if role(&context) == Role::Reader && !tools::reads(&request.name) {
-            Reply::from(Refusal::new("not_allowed", "This key is for reading only: nothing can be changed with it"))
+        let reply = if self.role(&context) == Role::Reader && !tools::reads(&request.name) {
+            Reply::from(Refusal::new("not_allowed", "Archi is for reading only here: nothing can be changed and no file can be written"))
         } else {
             self.call(&request.name, request.arguments.unwrap_or_default()).await
         };
         // Who asked for what over the network, and nothing of what was in it.
         if remote {
-            eprintln!("{} {} {}", archi_core::time::now(), if role(&context) == Role::Reader { "read" } else { "full" }, request.name);
+            eprintln!("{} {} {}", archi_core::time::now(), if self.role(&context) == Role::Reader { "read" } else { "full" }, request.name);
         }
         Ok(reply.finish(&self.out).into())
     }
@@ -116,9 +123,4 @@ impl ServerHandler for Archi {
     async fn get_prompt(&self, request: GetPromptRequestParams, _context: RequestContext<RoleServer>) -> Result<GetPromptResponse, ErrorData> {
         guide::prompt(&request).map(Into::into)
     }
-}
-
-/// On stdin and stdout there is no key, and the agent is the person's own.
-fn role(context: &RequestContext<RoleServer>) -> Role {
-    context.extensions.get::<Parts>().and_then(|p| p.extensions.get::<Role>()).copied().unwrap_or(Role::Full)
 }

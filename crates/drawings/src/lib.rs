@@ -34,6 +34,8 @@ mod tables;
 mod text;
 mod walls;
 
+pub use dimensions::feet_mm;
+
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;

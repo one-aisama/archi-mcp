@@ -13,6 +13,7 @@ use crate::settings::{Settings, env};
 pub const HELP: &str = "archi - an MCP server that lets AI agents work in Autodesk Revit
 
   archi                          MCP server on stdin and stdout: this is how an agent starts it
+  archi --read-only              the same without the tools that change the model or write files
   archi doctor                   what of the installation works, what does not and what to do
   archi guide [<topic>]          how to work with the tools: the topics, or one of them
   archi serve [127.0.0.1:8340]   the same tools over HTTP, for an agent on another computer

@@ -25,7 +25,7 @@ Archi is a set of tools for Autodesk Revit 2025. It holds no design rules and no
 
 ## Rules that save work
 
-- Lengths are in millimeters, areas in m², volumes in m³, angles in degrees, unless a field says otherwise.
+- Lengths are in millimeters, areas in m², volumes in m³, angles in degrees, unless a field says otherwise. In the commands of `revit_run` a length may also be a text in feet and inches: `"height_mm": "9' 6 1/2\""`. What is read from the model always comes in millimeters.
 - Give every new element an `id` of your own (`W1`, `D-101`, `S-A1`). The model keeps it. The same `id` in a later command means this element, and repeating a command with the same `id` makes no copy.
 - Put related commands into one batch. It is one action: either all of it is done or nothing, and one Undo in Revit takes it back.
 - What a person made or edited by hand is protected. `changed_by_hand` means: ask the user, and only with their permission repeat with `over_hand_changes: true`.

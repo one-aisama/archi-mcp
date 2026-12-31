@@ -10,7 +10,7 @@ use tokio::time::timeout;
 use crate::args::Args;
 use crate::catalog::{self, Catalogue, Entry, Found};
 use crate::reply::{Paged, Refusal, Reply, few, nulls, picture_file, shorten, unknown_values};
-use crate::drawing;
+use crate::{drawing, lengths};
 use crate::server::Archi;
 
 /// A request that Revit is still working on.
@@ -528,7 +528,8 @@ pub async fn run(archi: &Archi, mut args: Args) -> Result<Reply, Refusal> {
         return Err(Refusal::at("Field 'mode': only trial (try) or apply (keep)", "mode"));
     }
     let phase = args.text("phase")?;
-    let commands = args.take("commands").filter(|list| list.as_array().is_some_and(|a| !a.is_empty())).ok_or_else(|| Refusal::at("Field 'commands': a list of commands {name, args} that is not empty is needed", "commands"))?;
+    let mut commands = args.take("commands").filter(|list| list.as_array().is_some_and(|a| !a.is_empty())).ok_or_else(|| Refusal::at("Field 'commands': a list of commands {name, args} that is not empty is needed", "commands"))?;
+    lengths::to_mm(&mut commands);
     let revit = chosen(archi, args.revit()?, Some(&document)).await?;
     let mut fields = json!({"document": document, "title": title, "mode": mode, "commands": commands});
     if let Some(phase) = phase {

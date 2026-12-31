@@ -2,6 +2,7 @@
 Archi: install, update and remove. No administrator rights are needed.
   powershell -NoProfile -ExecutionPolicy Bypass -File install.ps1             install or update (settings stay)
   ... install.ps1 -Connect claude-code,claude-desktop,codex,grok,cursor       and connect agents
+  ... install.ps1 -Connect claude-code -ReadOnly                              and let them only read: nothing in a model can be changed
   ... install.ps1 -AgentOnly                                                  a computer with an agent and without Revit
   ... install.ps1 -Remove [-KeepSettings]                                     remove
 #>
@@ -17,6 +18,8 @@ param(
     [string]$AgentAppData = $env:APPDATA,
     [string]$AgentHome = $env:USERPROFILE,
     [switch]$AgentOnly,
+    # The agents that are connected now get only the tools that change nothing.
+    [switch]$ReadOnly,
     [switch]$Remove,
     [switch]$KeepSettings,
     [switch]$Quiet,
@@ -178,7 +181,9 @@ function Connect-Agent($agent) {
         $path = Get-JsonAgent $agent
         $config = Read-Json $path
         if (-not (Has-Field $config 'mcpServers')) { Set-Field $config 'mcpServers' (New-Object PSObject) }
-        Set-Field $config.mcpServers 'archi' ([ordered]@{ command = $Exe })
+        $server = [ordered]@{ command = $Exe }
+        if ($ReadOnly) { $server.args = @('--read-only') }
+        Set-Field $config.mcpServers 'archi' $server
         if ((Test-Path -LiteralPath $path) -and -not (Test-Path -LiteralPath "$path.before-archi")) { Copy-Item -LiteralPath $path "$path.before-archi" }
         Save-Json $path $config
         Say "Connected $agent`: $path. Restart it."
@@ -186,11 +191,12 @@ function Connect-Agent($agent) {
     }
     $cli = @{ 'claude-code' = 'claude'; 'codex' = 'codex'; 'grok' = 'grok' }[$agent]
     if (-not (Get-Command $cli -ErrorAction SilentlyContinue)) { Warn "there is no program $cli on this computer; settings to copy are in $(Join-Path $Root 'agents')"; return }
-    $scope = if ($agent -eq 'claude-code') { @('--scope', 'user') } else { @() }
+    $scope = @(if ($agent -eq 'claude-code') { '--scope', 'user' })
     # A repeat replaces the old entry; there may be none, and then the program says so on its own.
     $ErrorActionPreference = 'Continue'
     & $cli mcp remove @scope archi 2>&1 | Out-Null
-    & $cli mcp add @scope archi '--' $Exe
+    $words = @(if ($ReadOnly) { '--read-only' })
+    & $cli mcp add @scope archi '--' $Exe @words
     if ($LASTEXITCODE -ne 0) { Warn "$cli did not accept the setting" } else { Say "Connected $agent (to check: $cli mcp list)" }
 }
 

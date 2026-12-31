@@ -20,7 +20,7 @@ Copy-Item "$Bin\archi.exe", "$PSScriptRoot\install.ps1", "$repo\LICENSE", "$repo
 # Only our two libraries and the compiler: the libraries of Revit are Autodesk's and are never taken along.
 Copy-Item "$Addin\Archi.Revit.dll", "$Addin\Archi.Revit.Engine.dll" "$Out\revit"
 Copy-Item "$Addin\roslyn\Microsoft.CodeAnalysis.dll", "$Addin\roslyn\Microsoft.CodeAnalysis.CSharp.dll" "$Out\revit\roslyn"
-Copy-Item "$repo\docs\*.md" "$Out\docs"
+Copy-Item "$repo\docs\*.md", "$repo\docs\archi.gif" "$Out\docs"
 python -I -X utf8 "$PSScriptRoot\licenses.py" "$repo\Cargo.lock" "$Out\licenses"
 if ($LASTEXITCODE -ne 0) { throw 'the licenses were not collected' }
 "The release is ready: $Out"

@@ -116,6 +116,15 @@ def without_revit(mcp):
     ok("a file that is there is not replaced by itself", code(mcp.tool("document", path=os.path.join(OUT, "windows.docx"), blocks=blocks)) is not None)
 
 
+def only_reading():
+    print("the server that only reads")
+    reader = Mcp("--read-only")
+    names = [t["name"] for t in reader.ask("tools/list", {})["tools"]]
+    ok("it has no tools that change anything", len(names) == 7 and not {"revit_file", "revit_run", "document"} & set(names), names)
+    ok("and refuses them by name", code(reader.tool("revit_run", document="a", title="t", mode="apply", commands=[{"name": "edit.undo", "args": {}}])) == "not_allowed")
+    ok("it ends when the agent leaves", reader.stop() == 0)
+
+
 def over_the_network():
     print("the service for an agent on another computer")
     full, read, at = secrets.token_hex(20), secrets.token_hex(20), "127.0.0.1:8349"
@@ -239,6 +248,7 @@ def house(mcp, doc):
     told = said(r).replace("-0", "0")
     ok("each elevation looks from its own side", all(f'"From the {s}": "{d}"' in told for s, d in (("south", "0 -1"), ("east", "1 0"), ("north", "0 1"), ("west", "-1 0"))), r)
 
+    mended(mcp, doc, run, level)
     print("terrain")
     land = [[-5000, -5000, 0], [11000, -5000, 0], [11000, 9000, 500], [-5000, 9000, 500]]
     r = run("Terrain", ("terrain.create", {"id": "T1", "level": level, "points": [{"at_mm": p} for p in land]}))
@@ -248,16 +258,78 @@ def house(mcp, doc):
         r = run("Pit", ("floor.create", {"id": "F2", "type": floor["elements"][0]["name"], "level": level, "top_mm": 0, "contour_mm": [[1000, 1000], [5000, 1000], [5000, 3000], [1000, 3000]]}),
                 ("terrain.excavate", {"terrain": ident, "elements": [{"element": "F2"}]}), mode="trial")
         ok("terrain is found by its number in Revit", code(r) != "not_found", [ident, r])
+        thick = [("floor_type.create", {"id": "FT3", "name": "Block 5000", "layers": [{"role": "bearing", "material": None, "thickness_mm": 5000}]}),
+                 ("floor.create", {"id": "F3", "type": "FT3", "level": level, "top_mm": number["elements"][0]["geometry"]["bbox_mm"]["min"][2] - 500 + 5000 - seen["levels"][0]["elevation_mm"], "contour_mm": [[1000, 1000], [5000, 1000], [5000, 3000], [1000, 3000]]})]
+        r = run("A deep pit", *thick, ("terrain.excavate", {"terrain": "T1", "elements": [{"element": "F3"}]}), mode="trial")
+        ok("a pit through the whole terrain is told", "error" not in r and "right through" in said(r), r)
     print("checks")
     for name, args in (("check.model", {}), ("check.sheets", {}), ("job.volumes", {})):
         ok(name, "error" not in (r := run(name, (name, args), mode="trial")), r)
 
 
+# A table of two materials, in metres, y up: a top on one block.
+TABLE = """
+usemtl Oak
+v -0.6 0.70 -0.3\nv 0.6 0.70 -0.3\nv 0.6 0.70 0.3\nv -0.6 0.70 0.3\nv -0.6 0.75 -0.3\nv 0.6 0.75 -0.3\nv 0.6 0.75 0.3\nv -0.6 0.75 0.3
+f 1 2 3 4\nf 8 7 6 5\nf 1 5 6 2\nf 2 6 7 3\nf 3 7 8 4\nf 4 8 5 1
+usemtl Steel
+v -0.1 0 -0.1\nv 0.1 0 -0.1\nv 0.1 0 0.1\nv -0.1 0 0.1\nv -0.1 0.70 -0.1\nv 0.1 0.70 -0.1\nv 0.1 0.70 0.1\nv -0.1 0.70 0.1
+f -8/1/1 -7/1/1 -6/1/1 -5/1/1\nf -1 -2 -3 -4\nf -8 -4 -3 -7\nf -7 -3 -2 -6\nf -6 -2 -1 -5\nf -5 -1 -4 -8
+"""
+
+
+def mended(mcp, doc, run, level):
+    """What people have stumbled over once."""
+    print("feet, joints, layers, tags")
+    base = {"type": "WT1", "level": level, "line": "core_outside", "outside": "right", "bottom_mm": 0, "height_mm": 3000}
+    r = run("Feet and inches", ("wall.create", {**base, "id": "WF", "start_mm": ["70'", "0'"], "end_mm": ["80' 6\"", "0'"], "height_mm": "9' 1/2\""}))
+    wall = said(mcp.tool("revit_read", document=doc, walls=["WF"]))
+    ok("lengths in feet and inches", "error" not in r and "21336" in wall and "24536.4" in wall and "2755.9" in wall, [r, wall])
+    corner = [("wall.create", {**base, "id": "WJ1", "start_mm": [20000, 5000], "end_mm": [24000, 5000]}), ("wall.create", {**base, "id": "WJ2", "start_mm": [24000, 5000], "end_mm": [24000, 9000]})]
+    ok("two walls in a corner", "error" not in (r := run("A corner", *corner)), r)
+    for to in (25500, 23000, 24000, 22000):
+        r = run("The end goes away from its neighbour", ("wall.change", {"id": "WJ1", "end_mm": [to, 5000]}))
+        ok(f"a joined end of a wall goes where it is told: {to}", "error" not in r and str(to) in said(mcp.tool("revit_read", document=doc, walls=["WJ1"])), r)
+    r = run("Tiles", ("wall_type.create", {"id": "WT2", "name": "Tiles 20", "layers": [{"role": "finish", "material": None, "thickness_mm": 12}, {"role": "finish", "material": None, "thickness_mm": 8}]}))
+    ok("a type of finish alone", "error" not in r, r)
+    r = run("No thickness", ("wall_type.create", {"id": "WT3", "name": "Nothing", "layers": [{"role": "finish", "material": None, "thickness_mm": 0}, {"role": "bearing", "material": None, "thickness_mm": 100}]}))
+    ok("a layer without thickness is refused with a reason", code(r) == "bad_args" and "membrane" in said(r), r)
+    r = run("Joints by lists", ("element.join", {"elements": [{"element": "F1"}], "with": [{"element": f"W{i}"} for i in range(1, 5)] + [{"element": "WF"}]}))
+    ok("what touches is joined, what does not is named", "error" not in r and "skipped" in said(r) and "do not touch" in said(r), r)
+    ok("a list that touches nothing is refused", "error" in (r := run("Nothing to join", ("element.join", {"elements": [{"element": "F1"}], "with": [{"element": "WF"}]}))), r)
+    rooms = mcp.tool("revit_read", document=doc, find={"categories": ["OST_Rooms"]})
+    ok("a room is found with its number", rooms["elements"][0].get("number") == "1", rooms)
+    # The second time is the one that failed: Revit kept a plan that was no more.
+    ways = [run("Ways out", ("check.path", {"exit_points": [{"level": level, "point_mm": [500, 500]}]}), mode="trial") for _ in range(2)]
+    # From the corner 500 mm off both faces to the exit: 5000 along one wall, 3000 along the other.
+    ok("ways out are found, and found again", all("error" not in w and w["elements"][0]["result"]["rooms"][0]["length_mm"] == 5831 for w in ways), ways)
+    r = run("A plan of a part", ("plan_view.create", {"id": "V2", "name": "A part", "level": level, "scale": 100, "cut_mm": 1200, "bottom_mm": 0, "depth_mm": 0, "detail": "medium", "crop_mm": [-1000, -1000, 2600, 5000]}), ("tag.all", {"view": "V2", "categories": [{"category": "OST_Rooms"}]}))
+    where = run("Where is the tag", ("code.run", {"code": 'var v = new FilteredElementCollector(doc).OfClass(typeof(ViewPlan)).Cast<ViewPlan>().First(x => x.Name == "A part");\n'
+                                                  'return new FilteredElementCollector(doc, v.Id).OfCategory(BuiltInCategory.OST_RoomTags).Select(t => t.get_BoundingBox(v)).Select(b => $"edge {Math.Round(b.Max.X.Mm())}").ToList();'}), mode="trial")
+    edges = [int(w.split('"')[0]) for w in said(where).split('"edge ')[1:]]
+    ok("the tag of a room stays inside the crop", "error" not in r and (not edges or max(edges) <= 2601), [r, where])
+
+    print("a family out of a 3D model")
+    path = os.path.join(OUT, "table.obj")
+    with open(path, "w") as f:
+        f.write(TABLE)
+    table = {"name": "Table from a file", "path": path, "unit": "m", "category": "OST_Furniture", "materials": [{"in_file": "Oak", "material": "Oak, oiled"}]}
+    r = run("A table", ("family.from_model", table), ("component.create", {"id": "TB1", "type": "Table from a file", "level": level, "point_mm": [3000, 2000], "angle_deg": 90}))
+    ok("a table from a file stands in the room", "error" not in r and "Oak, oiled" in said(r), r)
+    size = mcp.tool("revit_read", document=doc, find={"categories": ["OST_Furniture"], "return": {"geometry": True}})
+    box = size["elements"][0]["geometry"]["bbox_mm"] if size.get("elements") else {"min": [0] * 3, "max": [0] * 3}
+    ok("and is of the size of the file, turned as asked", all(abs(b - a - is_) < 0.1 for a, b, is_ in zip(box["min"], box["max"], (600, 1200, 750))), size)
+    ok("a repeat brings nothing new", "already" in said(r := run("A table", ("family.from_model", table))) and "error" not in r, r)
+    ok("a wrong unit is noticed", code(r := run("Too big", ("family.from_model", {**table, "name": "Big", "unit": "mm"}))) == "bad_args" and "unit" in said(r), r)
+    ok("a picture of the room", keep("room.png", mcp.tool("revit_view", document=doc, view="Plan for the check")))
+
+
 if __name__ == "__main__":
     shutil.rmtree(OUT, ignore_errors=True)
-    os.makedirs(OUT)
+    os.makedirs(OUT, exist_ok=True)  # the file that is open in Revit since the last run stays
     server = Mcp()
     without_revit(server)
+    only_reading()
     over_the_network()
     if "--revit" in sys.argv:
         in_revit(server)
