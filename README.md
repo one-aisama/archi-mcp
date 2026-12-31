@@ -1,5 +1,7 @@
 # Archi MCP
 
+**Version 0.2.0**, December 31, 2026 · [Download](https://github.com/one-aisama/archi-mcp/releases/latest) · [All changes](CHANGELOG.md)
+
 An MCP server that lets AI agents work in Autodesk Revit 2025. It works with any agent that speaks MCP: Claude Code, Claude Desktop, Codex, Grok Build, Cursor or your own.
 
 The agent reads the model, finds the command it needs, tries a change, sees what came out and keeps it. Archi has about 600 commands for Revit, from walls and roofs to sheets, schedules, rebar and pipes, and for everything else it runs C# code against the Revit API. It also reads DWG, DXF, PDF and IFC drawings and writes Word and Excel files.
@@ -9,6 +11,18 @@ The agent reads the model, finds the command it needs, tries a change, sees what
 *Built in Revit 2025.1 with the commands of Archi; every picture is what `revit_view` gave after the step. The steps were sent by a script, the words above them show what you would ask an agent.*
 
 It is a tool and nothing more: there are no building codes, no design rules and no prescribed workflow inside. What to build is up to you and your agent.
+
+## New in 0.2.0
+
+- If a batch has several mistakes, the reply lists all of them at once, not one at a time.
+- `archi --read-only`: an agent that can look at the model and cannot change it.
+- A family out of a 3D model (`.obj`), with its materials and its outline on plans.
+- Terrain types, room heights, tinted textures, lengths in feet and inches.
+- Categories are understood in English in a Revit of any language.
+- Rounded wall corners, windows under a concrete belt and own doors and windows turned the other way are no longer refused.
+- Three roundabout ways for `code.run` to reach files are closed.
+
+The whole list is in [CHANGELOG.md](CHANGELOG.md). To update from 0.1.0, run `install.ps1` of the new release.
 
 ## How it works
 

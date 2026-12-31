@@ -16,7 +16,7 @@ if (-not $Addin) { $Addin = Join-Path $repo 'revit\bin' }
 if ((Test-Path -LiteralPath $Out) -and @(Get-ChildItem -LiteralPath $Out -Force).Count) { throw "the folder $Out is not empty" }
 New-Item -ItemType Directory -Force $Out, "$Out\revit\roslyn", "$Out\docs" | Out-Null
 
-Copy-Item "$Bin\archi.exe", "$PSScriptRoot\install.ps1", "$repo\LICENSE", "$repo\README.md" $Out
+Copy-Item "$Bin\archi.exe", "$PSScriptRoot\install.ps1", "$repo\LICENSE", "$repo\README.md", "$repo\CHANGELOG.md" $Out
 # Only our two libraries and the compiler: the libraries of Revit are Autodesk's and are never taken along.
 Copy-Item "$Addin\Archi.Revit.dll", "$Addin\Archi.Revit.Engine.dll" "$Out\revit"
 Copy-Item "$Addin\roslyn\Microsoft.CodeAnalysis.dll", "$Addin\roslyn\Microsoft.CodeAnalysis.CSharp.dll" "$Out\revit\roslyn"

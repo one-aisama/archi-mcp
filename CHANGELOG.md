@@ -1,6 +1,6 @@
 # What changed
 
-## 0.2.0
+## 0.2.0 (December 31, 2026)
 
 New
 - `archi --read-only`, and `install.ps1 -ReadOnly`: the agent gets only the tools that change nothing.
@@ -33,6 +33,6 @@ Mended
 - `terrain.excavate` says when a pit goes right through the terrain.
 - `revit_read` gives the number of a room apart from its name.
 
-## 0.1.0
+## 0.1.0 (December 28, 2026)
 
 The first release.
