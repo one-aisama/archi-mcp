@@ -118,8 +118,15 @@ sealed class JoinElements : PairCommand
 
         var pairs = Pairs(edit, Named(edit), Meet).ToList();
         if (pairs.Count == 0) throw new Refusal("not_found", "None of the named ones touches elements of these categories", edit.Args.Where("with_categories"));
-        foreach (var (first, second, asked) in pairs)
-            if (asked && !Meet(first, second)) throw new Refusal("revit_refused", $"{Both(first, second)} do not touch or intersect: there is nothing to join", at);
+        // Lists are named whole, balconies with the walls all round: an element has to meet one of them, not every one.
+        var strangers = pairs.Where(p => p.Asked && !Meet(p.First, p.Second)).ToList();
+        pairs = pairs.Except(strangers).ToList();
+        foreach (var (first, second, _) in strangers)
+        {
+            var why = new Refusal("revit_refused", $"{Both(first, second)} do not touch or intersect: there is nothing to join", at);
+            if (!pairs.Any(p => p.First.Id == first.Id)) throw why;
+            Pass(first, second, why);
+        }
         var left = new List<(Element First, Element Second, bool Asked, bool Was)>();
         foreach (var (first, second, asked) in pairs)
         {

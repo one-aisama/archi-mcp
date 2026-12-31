@@ -121,7 +121,7 @@ sealed class WallElementKind : ElementKind
         if (a.New("outside")) wall.Flip();
         if (a.New("line")) wall.Set(BuiltInParameter.WALL_KEY_REF_PARAM, (int)WallShape.Planes[a.Text("line")], a.Where("line"));
         if (a.New("lean_deg")) Lean(work, wall, a);
-        if (place is not null) Put(wall, place);
+        if (place is not null) Lead(work, wall, place);
         if (a.New("level")) wall.Set(BuiltInParameter.WALL_BASE_CONSTRAINT, work.Get<Level>(a, "level").Id, a.Where("level"));
         if (anew) Heights();
         else
@@ -263,6 +263,19 @@ sealed class WallElementKind : ElementKind
     {
         var axis = (LocationCurve)wall.Location;
         axis.Curve = place.CreateTransformed(Transform.CreateTranslation(XYZ.BasisZ * axis.Curve.GetEndPoint(0).Z));
+    }
+
+    /// <summary>The same for a wall whose end may hang on another one: Revit keeps such an end where it is, so it is let go for the way.</summary>
+    static void Lead(Work work, Wall wall, Curve place)
+    {
+        Put(wall, place);
+        work.Doc.Regenerate();
+        var held = Enumerable.Range(0, 2).Where(end => WallUtils.IsWallJoinAllowedAtEnd(wall, end) && !Plan.Near(((LocationCurve)wall.Location).Curve.GetEndPoint(end), place.GetEndPoint(end))).ToList();
+        if (held.Count == 0) return;
+        foreach (int end in held) WallUtils.DisallowWallJoinAtEnd(wall, end);
+        Put(wall, place);
+        work.Doc.Regenerate();
+        foreach (int end in held) WallJoinEnd.Let(work.Doc, wall, end, true);
     }
 
     /// <summary>For Revit a plus takes the top to the right of the way from the start to the end, wherever the street is.</summary>

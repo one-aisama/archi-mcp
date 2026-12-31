@@ -277,10 +277,19 @@ sealed class TagAll : Job
 
     static Size Measured(View view, Rect drawn, XYZ head) => Flatten(view, head) is var p ? new Size(drawn.Wide, drawn.High, drawn.Middle.X - p.X, drawn.Middle.Y - p.Y) : default;
 
+    /// <summary>The part of the model a cropped view shows. The name of a room beyond it would lie on whatever stands beside this view on a sheet.</summary>
+    static Rect? Cropped(View view)
+    {
+        if (!view.CropBoxActive || view.CropBox is not { } crop) return null;
+        var corners = new[] { (crop.Min.X, crop.Min.Y), (crop.Max.X, crop.Max.Y), (crop.Min.X, crop.Max.Y), (crop.Max.X, crop.Min.Y) }.Select(c => Flatten(view, crop.Transform.OfPoint(new(c.Item1, c.Item2, 0)))).ToList();
+        return new(corners.Min(c => c.X), corners.Min(c => c.Y), corners.Max(c => c.X), corners.Max(c => c.Y));
+    }
+
     /// <summary>Where the tag of a room may stand: all over the inside, the nearest to its point first, and around it on a leader.</summary>
     static (IEnumerable<Place> Near, IEnumerable<Place> Far) Of(View view, SpatialElement room, Rect box, (double X, double Y) anchor, Size size)
     {
-        var shape = new Shape(view, room, box);
+        var (shape, seen) = (new Shape(view, room, box), Cropped(view));
+        bool Seen(Place p) => seen is not { } s || s.Holds(p.Box);
         IEnumerable<(double X, double Y)> Over(Rect r)
         {
             var step = Math.Max(view.Scale * Apart.Ft(), Math.Max(r.Wide, r.High) / Many);
@@ -288,8 +297,8 @@ sealed class TagAll : Job
                 (int)Math.Ceiling((low - from) / step) is var first ? Enumerable.Range(first, Math.Max(0, (int)Math.Floor((high - from) / step) - first + 1)).Select(i => from + i * step) : [];
             return from x in Along(r.Left, r.Right, anchor.X) from y in Along(r.Down, r.Up, anchor.Y) select (x, y);
         }
-        return (Over(box).OrderBy(p => (p.X - anchor.X) * (p.X - anchor.X) + (p.Y - anchor.Y) * (p.Y - anchor.Y)).Select(p => Place.At(p, size, null)).Where(shape.Holds),
-            Over(box.Wider(view.Scale * Aside.Ft())).Select(p => Place.At(p, size, null)).Where(shape.IsClearOf).Select(p => p with { End = shape.Near(p.Box.Middle) ?? anchor }).OrderBy(p => p.Long));
+        return (Over(box).OrderBy(p => (p.X - anchor.X) * (p.X - anchor.X) + (p.Y - anchor.Y) * (p.Y - anchor.Y)).Select(p => Place.At(p, size, null)).Where(p => Seen(p) && shape.Holds(p)),
+            Over(box.Wider(view.Scale * Aside.Ft())).Select(p => Place.At(p, size, null)).Where(p => Seen(p) && shape.IsClearOf(p)).Select(p => p with { End = shape.Near(p.Box.Middle) ?? anchor }).OrderBy(p => p.Long));
     }
 
     /// <summary>Where the tag of anything else may stand: close by first, then farther, on a leader.</summary>
@@ -297,8 +306,26 @@ sealed class TagAll : Job
     {
         // It is kept clear of its element unless that is much larger than the tag.
         var large = box.Wide * box.High > 6 * size.Wide * size.High;
-        var all = Around(view, element, box, anchor, size, gap, large).Select(p => Place.At(p.Centre, size, p.Far ? anchor : null)).Where(p => large || element.Location is LocationCurve || !p.Box.Meets(box)).ToList();
+        var all = Around(view, element, box, anchor, size, gap, large).Select(p => Place.At(p.Centre, size, p.Far ? anchor : null)).Where(p => large || element.Location is LocationCurve || !p.Box.Meets(box)).Where(OffWall(view, element)).ToList();
         return (all.Where(p => p.End is null), all.Where(p => p.End is not null));
+    }
+
+    /// <summary>The tag of a door or a window stands beside its wall on a plan, not on the hatch of it.</summary>
+    static Func<Place, bool> OffWall(View view, Element element)
+    {
+        if (view is not ViewPlan || element is not FamilyInstance { Host: Wall { Location: LocationCurve { Curve: Line line } } wall }) return _ => true;
+        var (from, to) = (Flatten(view, line.GetEndPoint(0)), Flatten(view, line.GetEndPoint(1)));
+        var (dx, dy) = (to.X - from.X, to.Y - from.Y);
+        var length = Math.Sqrt(dx * dx + dy * dy);
+        if (length < 1e-9) return _ => true;
+        var (ux, uy) = (dx / length, dy / length);
+        return p =>
+        {
+            var (x, y) = p.Box.Middle;
+            var (along, aside) = ((x - from.X) * ux + (y - from.Y) * uy, Math.Abs((y - from.Y) * ux - (x - from.X) * uy));
+            var (wide, high) = ((p.Box.Wide * Math.Abs(ux) + p.Box.High * Math.Abs(uy)) / 2, (p.Box.Wide * Math.Abs(uy) + p.Box.High * Math.Abs(ux)) / 2);
+            return aside - high >= wall.Width / 2 - 1e-3 || along + wide < 0 || along - wide > length;
+        };
     }
 
     static IEnumerable<((double X, double Y) Centre, bool Far)> Around(View view, Element element, Rect box, (double X, double Y) anchor, Size size, double gap, bool large)

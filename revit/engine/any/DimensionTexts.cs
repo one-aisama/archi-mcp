@@ -71,6 +71,8 @@ sealed class TextRoom(View view)
 {
     /// <summary>How near a number may come to a line, and with its end to a line across it, millimetres of paper.</summary>
     const double Clear = 0.7, Across = 0.3;
+    /// <summary>So much of a segment its number leaves free at both ends together: with less, the numbers of two segments read as one.</summary>
+    const double Between = 1;
     /// <summary>So much of its room may be drawn over: a line that touches a corner of it, not one that goes through the words.</summary>
     const double Faint = 0.02;
 
@@ -226,7 +228,7 @@ sealed class TextRoom(View view)
         // Those that are well where they are keep their places: another one must not push them off.
         foreach (var word in Words(d, outwards))
         {
-            var fits = word.Drawn.HalfLong * 2 <= word.Length && Free(word.Drawn);
+            var fits = word.Drawn.HalfLong * 2 + Between.Ft() * view.Scale <= word.Length && Free(word.Drawn);
             if (!fits) Crossed++;
             if (fits && Covered(word.Drawn) <= Faint) Take(word.Drawn, sizes);
             else tight.Add((word, fits));

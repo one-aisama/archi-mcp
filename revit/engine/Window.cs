@@ -5,6 +5,7 @@ using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading;
+using System.Windows.Automation;
 using Autodesk.Revit.DB;
 using Autodesk.Revit.UI;
 using Autodesk.Revit.UI.Events;
@@ -151,7 +152,8 @@ sealed class Window
 
     /// <summary>The window that waits for an answer now. Newer windows of Revit are of another class than the old ones, and so are its panels.</summary>
     IntPtr Top => Shown(main).FirstOrDefault(h => !before.Contains(h) && IsWindowEnabled(h)
-        && (Class(h) == "#32770" || !IsWindowEnabled(main) && Class(h).StartsWith("HwndWrapper", StringComparison.Ordinal)));
+        && (Class(h) == "#32770" || !IsWindowEnabled(main) && IsNew(h)));
+    static bool IsNew(IntPtr h) => Class(h).StartsWith("HwndWrapper", StringComparison.Ordinal);
 
     void Pause(string otherwise)
     {
@@ -169,7 +171,8 @@ sealed class Window
         for (int i = 0; i < 60 && Top is var h && h != IntPtr.Zero; i++)
         {
             var times = tried[h] = tried.GetValueOrDefault(h) + 1;
-            switch (times % 4)
+            if (IsNew(h) && times % 4 == 1 && Dismiss(h)) { }
+            else switch (times % 4)
             {
                 case 1: PostMessageW(h, WmCommand, (IntPtr)Cancel, IntPtr.Zero); break;
                 case 2: PostMessageW(h, WmClose, IntPtr.Zero, IntPtr.Zero); break;
@@ -180,6 +183,23 @@ sealed class Window
             if (returned && i > 0) return;
             for (int k = 0; k < 15 && Top == h; k++) Thread.Sleep(20);
         }
+    }
+
+    /// <summary>
+    /// Newer windows of Revit hear none of these messages, not even the one to close. The button itself is pressed there, the way programs for those who cannot see do it.
+    /// </summary>
+    static bool Dismiss(IntPtr h)
+    {
+        try
+        {
+            // The lines to choose from do something, and the header only unfolds what is under it. The button that changes nothing is the last one.
+            var button = AutomationElement.FromHandle(h).FindAll(TreeScope.Descendants, new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Button)).Cast<AutomationElement>()
+                .LastOrDefault(b => b.Current.IsEnabled && b.Current.AutomationId is var id && !id.StartsWith("ID_TaskDialog", StringComparison.Ordinal) && id != "HeaderSite");
+            if (button is null) return false;
+            ((InvokePattern)button.GetCurrentPattern(InvokePattern.Pattern)).Invoke();
+            return true;
+        }
+        catch (Exception e) when (e is ElementNotAvailableException or ElementNotEnabledException or InvalidOperationException or COMException) { return false; }
     }
 
     /// <summary>The control of this number in the window that waits now. Its own one comes first: panels inside may count theirs from 1 again.</summary>

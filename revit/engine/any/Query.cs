@@ -243,6 +243,8 @@ static class Query
     {
         var type = TypeOf(doc, types, e) as ElementType;
         var o = new JsonObject { ["uid"] = e.UniqueId, ["element_id"] = e.Id.Value, ["id"] = Mark.IdOf(e), ["category"] = e.Category?.Name, ["name"] = e.Name };
+        // The name Revit gives a room is its name and its number in one.
+        if (e is SpatialElement space) o["number"] = space.Number;
         if (e is ElementType own) o["family"] = own.FamilyName;
         else
         {
@@ -280,8 +282,8 @@ static class Query
 
     static JsonObject Geometry(Element e, Transform t)
     {
-        // What is drawn on one view has a box only there.
-        (XYZ Min, XYZ Max)? box = (e.get_BoundingBox(null) ?? (e.ViewSpecific ? e.get_BoundingBox((View)e.Document.GetElement(e.OwnerViewId)) : null)) is { } own ? Around(t, own.Min, own.Max) : null;
+        // What is drawn on one view has a box only there, and what belongs to a template of views has none.
+        (XYZ Min, XYZ Max)? box = (e.get_BoundingBox(null) ?? (e.Document.GetElement(e.OwnerViewId) is View { IsTemplate: false } on ? e.get_BoundingBox(on) : null)) is { } own ? Around(t, own.Min, own.Max) : null;
         var position = Facts.Position(e);
         double? Computed(params BuiltInParameter[] which)
         {

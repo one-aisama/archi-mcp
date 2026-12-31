@@ -600,6 +600,32 @@ sealed class Transactor(Document doc)
         finally { t.RollBack(); }
     }
 
+    /// <summary>
+    /// Works with views that stand in the file only for a while. They are deleted, and only then is all of it taken back: the part of Revit that
+    /// finds the ways of people keeps every view it has drawn, forgets it only when it is told that the view is deleted, and hears nothing of what
+    /// is rolled back. With one dead view in there it finds no way in any file until Revit is started again.
+    /// </summary>
+    public T Lend<T>(string name, string at, Func<ICollection<ElementId>> make, Func<T> use)
+    {
+        using var group = new TransactionGroup(doc, name);
+        group.Start();
+        Trying = true;
+        ICollection<ElementId> made = [];
+        try
+        {
+            (made, var failures, var kept) = Once(name, at, make);
+            if (kept) return use();
+            made = [];
+            throw Refused(name, failures, at);
+        }
+        finally
+        {
+            if (made.Count > 0) Once(name, at, () => doc.Delete(made));
+            group.RollBack();
+            Trying = false;
+        }
+    }
+
     /// <summary>Learns what a change would do: makes it and takes it back. Broken are the elements Revit's errors were about.</summary>
     public (T Result, HashSet<ElementId> Broken) Learn<T>(string name, string at, Func<T> body)
     {

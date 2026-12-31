@@ -253,6 +253,8 @@ sealed class Escape
         try
         {
             var found = PathOfTravel.FindShortestPaths(floor.Plan, [to], from);
+            // Where there is no way, there is an empty row for that start. No rows at all are no answer.
+            if (found.Count != from.Count) throw new Refusal("revit_refused", $"Revit did not calculate the paths on floor '{floor.Level.Name}': asked for {from.Count}, got {found.Count}. A restart of Revit helps", at);
             // Between places right beside each other, as where one flight ends and the next begins, Revit finds no way.
             return from.Select((p, i) => found[i].Count > 1 ? found[i].ToList() : p.DistanceTo(to).Mm() < 500 ? new List<XYZ> { p, to } : null).ToArray();
         }
@@ -306,18 +308,17 @@ sealed class Escape
     public List<Route> From(List<Room> rooms, Stopwatch clock, out int done)
     {
         var (found, count) = (new List<Route>(), 0);
-        if (rooms.Count > 0) work.Transact.Glance("Archi: egress paths", () => { count = Look(rooms, clock, found); return true; });
+        if (rooms.Count == 0) { done = 0; return found; }
+        // Nobody goes farther up or down than the rooms and the exits are.
+        var heights = rooms.Select(r => r.Level.ProjectElevation).Concat(exits.Select(e => e.At.Z)).ToList();
+        var used = floors.Where(f => f.Z >= heights.Min() - Step.Ft() && f.Z <= heights.Max() + Step.Ft() && (f.Stops.Count > 0 || rooms.Any(r => On(r.Level.ProjectElevation) == f))).ToList();
+        work.Transact.Lend("Archi: egress paths", at, () => used.Select(f => (f.Plan = Drawn(f.Level)).Id).ToList(), () => count = Look(rooms, used, clock, found));
         done = count;
         return found;
     }
 
-    int Look(List<Room> rooms, Stopwatch clock, List<Route> found)
+    int Look(List<Room> rooms, List<Floor> used, Stopwatch clock, List<Route> found)
     {
-        // Nobody goes farther up or down than the rooms and the exits are.
-        var heights = rooms.Select(r => r.Level.ProjectElevation).Concat(exits.Select(e => e.At.Z)).ToList();
-        var used = floors.Where(f => f.Z >= heights.Min() - Step.Ft() && f.Z <= heights.Max() + Step.Ft() && (f.Stops.Count > 0 || rooms.Any(r => On(r.Level.ProjectElevation) == f))).ToList();
-        foreach (var f in used) f.Plan = Drawn(f.Level);
-        doc.Regenerate();
         Spread(used);
         var done = 0;
         foreach (var here in rooms.GroupBy(r => On(r.Level.ProjectElevation)!))

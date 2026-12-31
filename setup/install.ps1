@@ -103,9 +103,13 @@ function Test-System {
         if (-not $Force) { Stop-Setup 'Revit 2025 was not found. Install it first. For a computer that has only the agent use -AgentOnly. If Revit is there and was not found, use -Force.' }
         Warn 'Revit 2025 was not found, installing because of -Force'
     } else { Say 'Revit 2025: found' }
-    $net = @(Get-ChildItem (Join-Path $env:ProgramFiles 'dotnet\shared\Microsoft.WindowsDesktop.App') -Directory -ErrorAction SilentlyContinue | Where-Object Name -like '8.*')
+    # .NET 8, and .NET 10 from the update 2025.5 on: Revit says itself which one it runs on.
+    $major = '8'
+    $says = Join-Path (Split-Path $revit) 'RevitAPI.runtimeconfig.json'
+    if ((Test-Path -LiteralPath $says) -and [IO.File]::ReadAllText($says) -match '"tfm"\s*:\s*"net(\d+)\.') { $major = $Matches[1] }
+    $net = @(Get-ChildItem (Join-Path $env:ProgramFiles 'dotnet\shared\Microsoft.WindowsDesktop.App') -Directory -ErrorAction SilentlyContinue | Where-Object Name -like "$major.*")
     if ($net.Count) { Say ".NET $($net[-1].Name): found" }
-    else { Warn '.NET 8 Desktop Runtime was not found on its own. Revit 2025 brings it along; if the add-in does not load, repair the installation of Revit.' }
+    else { Warn ".NET $major Desktop Runtime was not found on its own. Revit brings it along; if the add-in does not load, repair the installation of Revit." }
 }
 
 function Install-Program {

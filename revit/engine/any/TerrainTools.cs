@@ -324,11 +324,21 @@ sealed class ExcavateTerrain : EditCommand
             var cuts = Land.Diggers(land).Contains(e.Id);
             if (cuts != remove) { edit.Row(new JsonObject { ["element"] = work.Words(e), ["already"] = true }); continue; }
             if (!remove && !land.CanBeExcavatedBy(e.Id)) throw new Refusal("not_supported", $"Revit does not accept '{work.Words(e)}' for a cut in the terrain: floors, roofs and toposolids will do", one.Where("element"));
+            var through = !remove && Through(land, e);
             edit.Do(Title, () => { if (remove) land.RemoveExcavationBy(e.Id); else land.ExcavateBy(e.Id); });
             var change = Volume() - before;
             if (!remove && change >= -1e-6) throw new Refusal("mismatch", $"'{work.Words(e)}' cut nothing from the terrain: it does not intersect its thickness", one.Where("element"));
+            if (through) work.Say($"'{work.Words(e)}' reaches below the body of the terrain: the pit goes right through it, there is no ground under it, and the volume is only of what there was to cut. A terrain of a thicker type leaves a bottom");
             edit.Row(new JsonObject { ["element"] = work.Words(e), [remove ? "returned_m3" : "excavated_m3"] = Math.Round(Math.Abs(change), 3) });
         }
+    }
+
+    /// <summary>Somewhere under it nothing of the terrain is left.</summary>
+    static bool Through(Toposolid land, Element e)
+    {
+        if (Surface.Of(land) is not { } body || e.get_BoundingBox(null) is not { } box) return false;
+        return new[] { (0.5, 0.5), (0.25, 0.25), (0.75, 0.25), (0.25, 0.75), (0.75, 0.75) }.Select(p => (X: box.Min.X + (box.Max.X - box.Min.X) * p.Item1, Y: box.Min.Y + (box.Max.Y - box.Min.Y) * p.Item2))
+            .Any(p => body.Heights(p.X, p.Y).DefaultIfEmpty(double.MinValue).Min() is var low && low > double.MinValue && box.Min.Z < low - 1.0.Ft());
     }
 }
 

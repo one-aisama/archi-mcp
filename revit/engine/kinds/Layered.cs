@@ -29,7 +29,7 @@ abstract class LayeredTypeKind<T> : ElementKind where T : HostObjAttributes
                 .. Slopes ? [new Field("variable", Kind.Bool, "The layer forms the slope: its thickness changes with the height of the top, and the bottom of the slab stays flat. There is one such layer, its thickness_mm is where the top is neither raised nor lowered") { Optional = true }] : Array.Empty<Field>(),
             ],
         },
-        Field.Numbers("core", 2, "Core: the numbers of its first and last layer, counted from 0. If not named: from the first structural to the last, for an existing type as before") with { Optional = true, Of = "layers" },
+        Field.Numbers("core", 2, "Core: the numbers of its first and last layer, counted from 0. If not named: from the first structural to the last, without structural ones all of them, for an existing type as before") with { Optional = true, Of = "layers" },
         new("resistance_m2k_w", Kind.Number, "Resistance of the layers without surfaces, m²·°C/W. Revit also calculates it itself, the figures must match") { Optional = true, Min = 0, Computed = true },
     ];
 
@@ -73,6 +73,8 @@ abstract class LayeredTypeKind<T> : ElementKind where T : HostObjAttributes
         Rename(type, a);
         if (!a.AnyNew("layers", "core")) return true;
         var (asked, structure) = (a.List("layers"), type.GetCompoundStructure());
+        if (asked.FirstOrDefault(l => l.Text("role") != "membrane" && l.Number("thickness_mm") == 0) is { } none)
+            throw new Refusal("bad_args", "In Revit only a membrane (role: membrane) may be 0 thick. Name the thickness or leave the layer out", none.Where("thickness_mm"));
         // Thickness and material change in place: whatever else a person has set up in the type stays.
         if (a.ForNew || a.New("core") || !asked.Select(l => l.Text("role")).SequenceEqual(structure.GetLayers().Select(l => Role(l.Function)))) structure = Build(work, a, asked, a.ForNew ? null : structure);
         else
@@ -153,7 +155,9 @@ abstract class LayeredTypeKind<T> : ElementKind where T : HostObjAttributes
             var own = bearing.Where(i => kept[i] < 0 || kept[i] >= coreFrom && kept[i] <= coreTo).ToList();
             var ends = new[] { Array.IndexOf(kept, coreFrom), Array.IndexOf(kept, coreTo) }.Where(i => old is not null && i >= 0).Concat(own.Count > 0 ? [own[0], own[^1]] : []).ToList();
             if (ends.Count == 0) ends = bearing;
-            return ends.Count > 0 ? (ends.Min(), ends.Max()) : throw new Refusal("bad_args", "There is no structural layer among the layers", a.Where("layers"));
+            if (ends.Count > 0) return (ends.Min(), ends.Max());
+            work.Say("There is no structural layer among the layers: all of them became the core, as in a wall or a floor that is nothing but finish");
+            return (0, layers.Length - 1);
         }
     }
 
@@ -205,6 +209,7 @@ abstract class LayeredTypeKind<T> : ElementKind where T : HostObjAttributes
                 "bearing" => [MaterialFunctionAssignment.Structure], "insulation" => [MaterialFunctionAssignment.Insulation], "membrane" => [MaterialFunctionAssignment.Membrane],
                 _ when i < first => [MaterialFunctionAssignment.Finish1, MaterialFunctionAssignment.Finish2, MaterialFunctionAssignment.Substrate],
                 _ when i > last => [MaterialFunctionAssignment.Finish2, MaterialFunctionAssignment.Finish1, MaterialFunctionAssignment.Substrate],
+                _ when !layers.Any(l => l.Text("role") == "bearing") => [MaterialFunctionAssignment.Finish2],
                 _ => [MaterialFunctionAssignment.Substrate],
             };
             return was[i] is { } own && Role(own) == role ? [own, .. all.Where(f => f != own)] : all;
@@ -233,7 +238,7 @@ abstract class LayeredTypeKind<T> : ElementKind where T : HostObjAttributes
         // The core of an existing type is as its maker set it: a bearing layer may stand outside it, and other layers inside.
         if (!a.ForNew || a.Has("core")) return;
         var roles = a.List("layers").Select(l => l.Text("role")).ToArray();
-        var (first, last) = (Array.IndexOf(roles, "bearing"), Array.LastIndexOf(roles, "bearing"));
+        var (first, last) = roles.Contains("bearing") ? (Array.IndexOf(roles, "bearing"), Array.LastIndexOf(roles, "bearing")) : (0, roles.Length - 1);
         var structure = ((T)e).GetCompoundStructure();
         var (from, to) = (structure.GetFirstCoreLayerIndex(), structure.GetLastCoreLayerIndex());
         s.Add("core_layers", $"{first}..{last}", $"{from}..{to}", (from, to) == (first, last));
