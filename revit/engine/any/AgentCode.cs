@@ -131,7 +131,11 @@ sealed class AgentCode
             "IndexOutOfRangeException", "ArithmeticException", "DivideByZeroException", "OverflowException", "ApplicationException", "Span", "ReadOnlySpan",
         ];
         static readonly HashSet<string> Transactions = ["Transaction", "SubTransaction", "TransactionGroup"];
-        static readonly HashSet<string> Closed = ["UpdaterRegistry", "PrintManager", "ExternalFileUtils", "TransmissionData", "ModelPathUtils", "WorksharingUtils"];
+        static readonly HashSet<string> Closed = ["UpdaterRegistry", "PrintManager", "ExternalFileUtils", "TransmissionData", "ModelPathUtils", "WorksharingUtils",
+            // The first starts another program in the background, the second lets in a reader of files of somebody else.
+            "SystemsAnalysisOptions", "PointCloudEngineRegistry"];
+        /// <summary>Takes the name of a file under another word.</summary>
+        static readonly HashSet<string> Readers = ["PointCloudType.Create"];
         static readonly string[] ClosedParts = ["Events", "ExternalService", "ExternalData", "DirectContext3D", "Macros"];
         static readonly HashSet<string> OfApplication = ["Create", "VersionNumber", "VersionName", "Language", "ShortCurveTolerance", "AngleTolerance", "VertexTolerance", "GetAssets"];
         static readonly HashSet<string> OfDocument = ["Close", "Save", "SaveCloudModel", "SynchronizeWithCentral", "ReloadLatest", "EditFamily", "Enable", "Print", "Export", "ExportImage", "Import", "Link", "LoadFamily", "LoadFamilySymbol"];
@@ -162,13 +166,14 @@ sealed class AgentCode
             if (symbol is IEventSymbol) return name;
             if (owner.ContainingNamespace?.ToDisplayString() == "Autodesk.Revit.ApplicationServices" && !OfApplication.Contains(symbol.Name.Replace("get_", ""))) return name;
             if (owner is { Name: "Document" } && OfDocument.Any(n => symbol.Name.StartsWith(n, StringComparison.Ordinal))) return name;
+            if (IsRevit(owner) && (Readers.Contains(name) || symbol is IPropertySymbol { SetMethod: not null } p && NamesFile(p.Type, p.Name) || symbol is IMethodSymbol m && m.Parameters.Any(x => NamesFile(x.Type, x.Name))))
+                return $"{name}: works with files, there are ready commands for that";
             if (symbol is not IMethodSymbol method) return null;
-            if (IsRevit(owner) && method.Parameters.Any(NamesFile)) return $"{name}: works with files, there are ready commands for that";
             return method.Parameters.Select(p => Wrong(p.Type)).FirstOrDefault(w => w is not null) ?? Wrong(method.ReturnType);
         }
 
-        static bool NamesFile(IParameterSymbol p) => p.Type.Name == "ModelPath"
-            || p.Type.SpecialType == SpecialType.System_String && new[] { "path", "file", "folder", "directory" }.Any(w => p.Name.Contains(w, StringComparison.OrdinalIgnoreCase));
+        static bool NamesFile(ITypeSymbol type, string name) => type.Name == "ModelPath"
+            || type.SpecialType == SpecialType.System_String && new[] { "path", "file", "folder", "directory" }.Any(w => name.Contains(w, StringComparison.OrdinalIgnoreCase));
 
         static bool IsRevit(INamedTypeSymbol type) => type.ContainingNamespace?.ToDisplayString().StartsWith("Autodesk.Revit.", StringComparison.Ordinal) == true;
 

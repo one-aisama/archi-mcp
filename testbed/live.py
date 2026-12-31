@@ -197,6 +197,11 @@ def house(mcp, doc):
     ok("the C# of the guide runs", "error" not in r and "walls: 4" in said(r), r)
     r = run("Files", ("code.run", {"code": 'System.IO.File.WriteAllText("x", "y"); return null;'}), mode="trial")
     ok("code that writes files is refused", code(r) == "bad_args", r)
+    # A file named by a property, a file named by another word, and what starts a program of its own.
+    for why, text in (("a file of light", 'new Autodesk.Revit.DB.Lighting.PhotometricWebLightDistribution { PhotometricWebFile = "x" }'), ("a point cloud", 'PointCloudType.Create(doc, "rcp", "x")'),
+                      ("an analysis of systems", 'new Autodesk.Revit.DB.Analysis.SystemsAnalysisOptions()'), ("another document", 'doc.Application.OpenDocumentFile("x")')):
+        r = run("Files", ("code.run", {"code": f"return {text};"}), mode="trial")
+        ok(f"code that reaches for {why} is refused", code(r) == "bad_args" and "Not allowed" in said(r), r)
     r = run("Lower", ("wall.change", {"id": "W1", "height_mm": 2500}))
     back = run("Undo", ("edit.undo", {}))
     top = mcp.tool("revit_read", document=doc, walls=["W1"])
