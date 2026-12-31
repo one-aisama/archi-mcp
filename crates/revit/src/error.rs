@@ -11,8 +11,8 @@ pub enum Error {
     Busy { dialog: Option<String>, message: String },
     /// Revit took the request and is still working on it.
     StillRunning { pid: u32, job: String },
-    /// The add-in said no. `place` points into the request.
-    Refused { code: String, message: String, place: Option<String>, details: Option<Box<Value>> },
+    /// The add-in said no. `place` points into the request, `others` are the other refusals of the same request.
+    Refused { code: String, message: String, place: Option<String>, details: Option<Box<Value>>, others: Option<Box<Value>> },
     /// Revit is there and does not answer even whether it is there: it has hung, or crashed and still shows its last window.
     Silent { pid: u32 },
     /// Revit went away before it had answered.

@@ -193,6 +193,7 @@ impl Client {
                         message,
                         place: error["where"].as_str().map(str::to_owned),
                         details: Some(error["details"].take()).filter(|d| !d.is_null()).map(Box::new),
+                        others: Some(error["also_refused"].take()).filter(|o| !o.is_null()).map(Box::new),
                     },
                 })
             }

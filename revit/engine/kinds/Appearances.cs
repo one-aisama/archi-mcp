@@ -23,6 +23,7 @@ sealed class AppearanceKind : ElementKind
         new("name", Kind.Text, "Name"),
         new("ready", Kind.Text, "Which ready appearance it is made from: the number in the Autodesk library, appearance.find finds it. If not named: your own, by the fields below") { Optional = true, None = true, AnyCase = true },
         Look.ColourField("color", "Color") with { Of = "ready" },
+        Look.ColourField("tint", "Color laid over all of it, also over a ready appearance or a photo: the same brick in another color, null — none") with { None = true, Of = "ready" },
         Picture("picture", "Photo of the surface instead of a color, null — none"),
         new("transparency", Kind.Number, "Transparency, %") { Optional = true, Min = 0, Max = 100, Of = "ready" },
         new("gloss", Kind.Number, "Smoothness, %: 0 — matte, 100 — polished") { Optional = true, Min = 0, Max = 100, Of = "ready" },
@@ -50,6 +51,7 @@ sealed class AppearanceKind : ElementKind
         // Revit never forgets which look this one was made from, and only one of Archi's own has no description.
         var about = Library.Text(asset, "description");
         var read = new JsonObject { ["name"] = e.Name, ["ready"] = about is { Length: > 0 } && Library.Text(asset, "VersionGUID") is { Length: > 0 } made ? made : null, ["about"] = about };
+        if (asset.FindByName(Generic.CommonTintToggle) is AssetPropertyBoolean { Value: true } && asset.FindByName(Generic.CommonTintColor) is AssetPropertyDoubleArray4d tint) read["tint"] = Look.Hex(tint.GetValueAsColor());
         // Every other sort of ready looks keeps its values under names of its own: those are told by the number of the look alone.
         if (asset.FindByName(Generic.GenericDiffuse) is not AssetPropertyDoubleArray4d color) return read;
         double Percent(string name) => Math.Round(((AssetPropertyDouble)asset.FindByName(name)).Value * 100, 6);
@@ -82,14 +84,56 @@ sealed class AppearanceKind : ElementKind
     {
         var look = (AppearanceAssetElement)e;
         if (a.New("ready")) look.SetRenderingAsset(Base(work, a));
-        if (a.New("ready") || a.AnyNew(Own)) Paint(look, a, a.New("ready") ? a.Named : a.New);
+        if (a.New("ready") || a.New("tint") || a.AnyNew(Own)) Paint(look, a, a.New("ready") ? a.Named : a.New);
         Rename(e, a);
         return true;
     }
 
     /// <summary>Revit makes a look only from another one: from the named one, or from any of the general sort, of which nothing will be left.</summary>
-    static Asset Base(Work work, Args a) => a.TextOr("ready") is not { } ready ? Library.All(work.Doc).First(IsPlain)
+    static Asset Base(Work work, Args a) => a.TextOr("ready") is not { } ready ? Any(work.Doc)
         : Library.All(work.Doc).FirstOrDefault(x => Work.Same(x.Name, ready)) ?? throw new Refusal("not_found", $"There is no ready appearance '{ready}' in the library, appearance.find finds the number", a.Where("ready"));
+
+    /// <summary>One of the general sort: of the project, because going through the library takes a second.</summary>
+    static Asset Any(Document doc) => new FilteredElementCollector(doc).OfClass(typeof(AppearanceAssetElement)).Cast<AppearanceAssetElement>().Select(x => x.GetRenderingAsset()).FirstOrDefault(IsPlain) ?? Library.All(doc).First(IsPlain);
+
+    /// <summary>The look of a material that was told nothing but its color. Without one it is grey on realistic pictures, whatever its color is.</summary>
+    public static ElementId Coloured(Document doc, string name, Args a)
+    {
+        AppearanceAssetElement? Named(string n) => AppearanceAssetElement.GetAppearanceAssetElementByName(doc, n);
+        var hex = Look.Hex(Look.Colour(a, "color"))!;
+        if (Named(name) is not null && Named(name = $"{name} {hex}") is { } same) return same.Id;
+        var made = AppearanceAssetElement.Create(doc, name, Any(doc));
+        Edit(made, (asset, share) => { Clear(asset, share); Fill(asset, share, a); });
+        return made.Id;
+    }
+
+    /// <summary>The look made so follows the color of its material until somebody gives it more than a color.</summary>
+    public static void Follow(Material material, string? was, Args a)
+    {
+        if (material.Document.GetElement(material.AppearanceAssetId) is not AppearanceAssetElement look || !look.Name.StartsWith(material.Name, StringComparison.Ordinal)
+            || look.GetRenderingAsset() is not { } asset || !IsPlain(asset) || Library.Text(asset, "description") is { Length: > 0 } || Seen(asset, Generic.GenericDiffuse) is not null
+            || Look.Hex(((AssetPropertyDoubleArray4d)asset.FindByName(Generic.GenericDiffuse)).GetValueAsColor()) != was
+            || new FilteredElementCollector(material.Document).OfClass(typeof(Material)).Cast<Material>().Any(m => m.Id != material.Id && m.AppearanceAssetId == look.Id)) return;
+        Edit(look, (own, share) => Fill(own, share, a));
+    }
+
+    static void Fill(Asset asset, Action<string, double> share, Args a)
+    {
+        ((AssetPropertyDoubleArray4d)asset.FindByName(Generic.GenericDiffuse)).SetValueAsColor(Look.Colour(a, "color"));
+        if (a.Has("transparency")) share(Generic.GenericTransparency, a.Number("transparency"));
+    }
+
+    static void Edit(AppearanceAssetElement look, Action<Asset, Action<string, double>> change)
+    {
+        using var scope = new AppearanceAssetEditScope(look.Document);
+        try
+        {
+            var asset = scope.Start(look.Id);
+            change(asset, (name, percent) => ((AssetPropertyDouble)asset.FindByName(name)).Value = percent / 100);
+            scope.Commit(true);
+        }
+        finally { if (scope.IsActive) scope.Cancel(); }
+    }
 
     static bool IsPlain(Asset asset) => asset.FindByName(Generic.GenericDiffuse) is not null;
 
@@ -97,13 +141,17 @@ sealed class AppearanceKind : ElementKind
     {
         var (own, plain) = (!a.Has("ready"), IsPlain(look.GetRenderingAsset()));
         if (!plain && Own.FirstOrDefault(needed) is { } extra) throw new Refusal("not_supported", "The values of such a ready appearance are set by the library and cannot be changed: find another one or make your own without ready", a.Where(extra));
-        if (!plain || !own && !Own.Any(needed)) return;
-        using var scope = new AppearanceAssetEditScope(look.Document);
-        try
+        if (!needed("tint") && (!plain || !own && !Own.Any(needed))) return;
+        Edit(look, (asset, Share) =>
         {
-            var asset = scope.Start(look.Id);
-            void Share(string name, double percent) => ((AssetPropertyDouble)asset.FindByName(name)).Value = percent / 100;
             if (own && (a.ForNew || a.New("ready"))) Clear(asset, Share);
+            if (needed("tint"))
+            {
+                if (asset.FindByName(Generic.CommonTintToggle) is not AssetPropertyBoolean on || asset.FindByName(Generic.CommonTintColor) is not AssetPropertyDoubleArray4d tint)
+                    throw new Refusal("not_supported", "This ready appearance takes no tint: find another one or make your own without ready", a.Where("tint"));
+                on.Value = a.Has("tint");
+                if (a.Has("tint")) tint.SetValueAsColor(Look.Colour(a, "tint"));
+            }
             if (needed("color")) ((AssetPropertyDoubleArray4d)asset.FindByName(Generic.GenericDiffuse)).SetValueAsColor(Look.Colour(a, "color"));
             if (needed("transparency")) Share(Generic.GenericTransparency, a.Number("transparency"));
             if (needed("gloss")) Share(Generic.GenericGlossiness, a.Number("gloss"));
@@ -112,9 +160,7 @@ sealed class AppearanceKind : ElementKind
             if (needed("picture")) Hang(asset, Generic.GenericDiffuse, a.Group("picture"));
             if (needed("relief")) Hang(asset, Generic.GenericBumpMap, a.Group("relief"));
             if (needed("relief") && a.Group("relief") is { } relief) ((AssetPropertyDouble)asset.FindByName(Generic.GenericBumpAmount)).Value = relief.Has("depth") ? relief.Number("depth") : 1;
-            scope.Commit(true);
-        }
-        finally { if (scope.IsActive) scope.Cancel(); }
+        });
     }
 
     /// <summary>Takes away everything that came with the look this one is made from: a plain grey surface is left.</summary>

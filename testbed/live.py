@@ -249,6 +249,7 @@ def house(mcp, doc):
     ok("each elevation looks from its own side", all(f'"From the {s}": "{d}"' in told for s, d in (("south", "0 -1"), ("east", "1 0"), ("north", "0 1"), ("west", "-1 0"))), r)
 
     mended(mcp, doc, run, level)
+    told_by_a_project(mcp, doc, run, level)
     print("terrain")
     land = [[-5000, -5000, 0], [11000, -5000, 0], [11000, 9000, 500], [-5000, 9000, 500]]
     r = run("Terrain", ("terrain.create", {"id": "T1", "level": level, "points": [{"at_mm": p} for p in land]}))
@@ -265,6 +266,78 @@ def house(mcp, doc):
     print("checks")
     for name, args in (("check.model", {}), ("check.sheets", {}), ("job.volumes", {})):
         ok(name, "error" not in (r := run(name, (name, args), mode="trial")), r)
+
+
+def told_by_a_project(mcp, doc, run, level):
+    """What went wrong while a real project was drawn: every one of these was refused or came out wrong."""
+    print("what a real project has shown")
+    fields = lambda r, id: {m["field"]: m["got"] for e in r.get("elements", []) if e.get("id") == id for m in e.get("measured", [])}
+    block = lambda kind, id, mm: (kind + ".create", {"id": id, "name": f"{kind} {mm}", "layers": [{"role": "bearing", "material": None, "thickness_mm": mm}]})
+    wall = lambda id, a, b, **more: ("wall.create", {"id": id, "type": "WT600", "level": level, "line": "outside", "outside": "right", "bottom_mm": 0, "height_mm": 3000, "start_mm": a, "end_mm": b, **more})
+    ok("types for the checks", "error" not in (r := run("Types", block("wall_type", "WT600", 600), block("floor_type", "FT200", 200))), r)
+
+    # The rise of this arc is rounded to a whole millimetre, so it is not quite smooth where the straight walls begin.
+    corner = [wall("RC1", [20000, 0], [25000, 0]), wall("RC2", [25000, 0], [26500, 1500], bulge_mm=-439), wall("RC3", [26500, 1500], [26500, 5500])]
+    r = run("A rounded corner", *corner)
+    ok("a rounded corner of rounded numbers is built, and what Revit moved is told", "error" not in r and "almost smoothly" in said(r), r)
+    ok("a repeat finds it", "error" not in (r := run("A rounded corner", *corner)) and all(e.get("already") for e in r["elements"]), r)
+
+    mistakes = [wall("E1", [20000, 20000], [25000, 20000]), wall("E2", [20000, 22000], [25000, 22000], type="No such type"),
+                ("opening.create", {"id": "EO", "wall": "E2", "left_mm": 500, "width_mm": 900, "bottom_mm": 900, "height_mm": 1200}),
+                ("opening.create", {"id": "EP", "wall": "E1", "left_mm": 4800, "width_mm": 900, "bottom_mm": 900, "height_mm": 1200})]
+    r = run("Two mistakes", *mistakes)
+    told = [r.get("error", {})] + r.get("error", {}).get("also_refused", [])
+    ok("all mistakes of a batch are told at once, without those that only follow", [e.get("where") for e in told] == ["commands[1].args.type", "commands[3].args.width_mm"], r)
+    r = run("Two wrong fields", ("wall.create", {"id": "E3", "typ": "x"}), ("wal.create", {}))
+    ok("and those of its fields too", [e["code"] for e in r["error"].get("also_refused", [])] == ["not_found"], r)
+    ok("nothing of such a batch is left", "E1" not in said(mcp.tool("revit_read", document=doc, find={"categories": ["OST_Walls"], "limit": 500})))
+
+    own = ("family.create", {"name": "Own window", "category": "Windows", "placing": "in_wall", "params": [{"name": "Width", "data": "length", "value": 900}, {"name": "Height", "data": "length", "value": 1200}],
+                             "bodies": [{"name": "Frame", "shape": "box", "x": ["-Width/2", "Width/2"], "y": [-30, 30], "z": [0, "Height"]}]})
+    ok("a category is understood in English in a Revit of any language", "error" not in (r := run("A window", own)), r)
+    turned = [(side, hand, face) for side in ("left", "right") for hand in ("left", "right") for face in ("outside", "inside")]
+    stuck = [t for i, t in enumerate(turned) if "error" in run("Turned", wall("TW", [20000, 9000], [25000, 9000], outside=t[0]), ("window.create", {
+        "id": "TO", "wall": "TW", "type": "Own window", "left_mm": 1000, "bottom_mm": 900, "opens_to": t[1], "faces": t[2]}), mode="trial")]
+    ok("an own window turns every way in a wall of either direction", not stuck, stuck)
+
+    belt = [wall("BW", [20000, 12000], [25000, 12000], line="center"), ("window.create", {"id": "BO", "wall": "BW", "type": "Own window", "left_mm": 1000, "bottom_mm": 900}),
+            ("floor.create", {"id": "BB", "type": "FT200", "level": level, "top_mm": 2300, "contour_mm": [[20000, 11700], [25000, 11700], [25000, 12300], [20000, 12300]]}),
+            ("element.join", {"elements": [{"element": "BB"}], "with": [{"element": "BW"}], "cuts": "elements"})]
+    r = run("A belt over a window", *belt)
+    ok("a window keeps its place right under a concrete belt", "error" not in r, r)
+    r = run("Moved under the belt", ("window.change", {"id": "BO", "left_mm": 1500}))
+    ok("and may be moved there", "error" not in r and fields(r, "BO").get("left_mm") == 1500, r)
+
+    levels = sorted(l["elevation_mm"] for l in mcp.tool("revit_read", document=doc)["levels"])
+    above = [z - levels[0] for z in levels if z - levels[0] >= 1800]
+    r = run("The height of the room", ("room.change", {"id": "R1", "height_mm": 2600}))
+    was = [c.get("was") for e in r.get("elements", []) for c in e.get("changes", []) if c["field"] == "height_mm"]
+    ok("a room goes up to the next storey by itself, and otherwise when told", "error" not in r and fields(r, "R1").get("height_mm") == 2600 and (not above or was == [above[0]]), [r, above])
+
+    red = "#B0452C"
+    r = run("A material", ("material.create", {"id": "MR", "name": "Clay red", "color": red}))
+
+    def looks():
+        """The colors of the appearances of this name. They come in parts: a file has a hundred of them."""
+        found, total = [], 1
+        while len(found) < total:
+            part = mcp.tool("revit_read", document=doc, offset=len(found), find={"kinds": ["appearance"], "limit": 1000, "return": {"values": True}})
+            if not part.get("elements"):
+                break
+            found, total = found + part["elements"], part["total"]
+        return [e["values"].get("color") for e in found if e["name"] == "Clay red"]
+
+    ok("a material with nothing but a color has it on realistic pictures too", "error" not in r and looks() == [red], [r, looks()])
+    r = run("Another color", ("material.change", {"id": "MR", "color": "#2C45B0"}))
+    ok("and its look follows the color", "error" not in r and looks() == ["#2C45B0"], [r, looks()])
+    r = run("A tint", ("appearance.create", {"id": "AT", "name": "Tinted", "color": "#FFFFFF", "tint": red}))
+    ok("an appearance takes a tint", "error" not in r and fields(r, "AT").get("tint") == red, r)
+
+    r = run("Deep ground", ("terrain_type.create", {"id": "TT", "name": "Deep ground", "layers": [{"role": "finish", "material": None, "thickness_mm": 200}, {"role": "bearing", "material": None, "thickness_mm": 3800}]}),
+            ("terrain.create", {"id": "TD", "type": "Deep ground", "level": level, "points": [{"at_mm": p} for p in ([30000, 0, 0], [40000, 0, 0], [40000, 9000, 0], [30000, 9000, 0])]}),
+            block("floor_type", "FT1500", 1500), ("floor.create", {"id": "PF", "type": "FT1500", "level": level, "top_mm": -1000 - levels[0], "contour_mm": [[32000, 2000], [36000, 2000], [36000, 6000], [32000, 6000]]}),
+            ("terrain.excavate", {"terrain": "TD", "elements": [{"element": "PF"}]}), mode="trial")
+    ok("the ground may be made as deep as a pit needs", "error" not in r and "right through" not in said(r), r)
 
 
 # A table of two materials, in metres, y up: a top on one block.

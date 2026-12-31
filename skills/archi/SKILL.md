@@ -21,7 +21,7 @@ Archi is a set of tools for Autodesk Revit 2025. It holds no design rules and no
 - `missing`: what is not known or not done. Do not fill it in by guessing: ask the user or read more.
 - `next`: what to do now, with real field names.
 - `cut`: the reply was too long. Its lists were shortened, and the whole reply is in the file `cut.file`. `offset` continues the list.
-- `error`: `code`, `message`, `where` (the field that is wrong), sometimes `details`. The topic `errors` tells what to do with each code.
+- `error`: `code`, `message`, `where` (the field that is wrong), sometimes `details`, and `also_refused` with the other mistakes of the same request. The topic `errors` tells what to do with each code.
 
 ## Rules that save work
 

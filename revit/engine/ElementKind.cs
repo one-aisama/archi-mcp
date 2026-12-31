@@ -83,6 +83,11 @@ abstract class ElementKind
     /// </summary>
     public virtual void Meant(Work work, Element element, Args asked) { }
     /// <summary>
+    /// Before what was built is compared with what was asked: where Revit itself has to put a value a hair aside, the asked one
+    /// becomes the real one. What is returned is said to whoever asked.
+    /// </summary>
+    public virtual IEnumerable<string> Settle(Element element, JsonObject asked, JsonObject real) => [];
+    /// <summary>
     /// Writes into an element the values that are <see cref="Args.New"/> to it, and nothing else. False, before
     /// touching anything, when Revit can only make it anew.
     /// </summary>

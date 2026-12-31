@@ -29,7 +29,7 @@ refs() {
   for f in "$NET"/*.dll; do
     case "${f##*/}" in *.Native.dll) ;; System.Private.CoreLib.dll|System.Private.Xml*.dll|System.Private.Uri.dll) echo "-r:\"$f\"" ;; System.Private*) ;; System*.dll|netstandard.dll|mscorlib.dll|Microsoft.Win32*.dll|Microsoft.CSharp.dll) echo "-r:\"$f\"" ;; esac
   done
-  for f in RevitAPI RevitAPIUI RevitAPISteel $STEEL/Autodesk.SteelConnectionsDB $STEEL/ASObjectsMgd $STEEL/ASGeometryMgd $STEEL/ASCADLinkMgd $STEEL/ASProfilesMgd $STEEL/ASModelerMgd; do echo "-r:\"$API/$f.dll\""; done
+  for f in RevitAPI RevitAPIUI RevitAPIIFC RevitAPISteel $STEEL/Autodesk.SteelConnectionsDB $STEEL/ASObjectsMgd $STEEL/ASGeometryMgd $STEEL/ASCADLinkMgd $STEEL/ASProfilesMgd $STEEL/ASModelerMgd; do echo "-r:\"$API/$f.dll\""; done
   for f in $COMPILER; do drive "$ROSLYN/$f"; done
   for f in UIAutomationClient UIAutomationTypes; do echo "-r:\"${NET/NETCore/WindowsDesktop}/$f.dll\""; done # to press buttons of the newer windows of Revit
 }

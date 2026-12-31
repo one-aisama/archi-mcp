@@ -18,7 +18,7 @@ your agent  <-- MCP -->  archi.exe  <-- named pipe -->  add-in inside Revit 2025
 
 - **Trial first.** `revit_run` with `mode: "trial"` builds everything in the real model, measures it and undoes it. `apply` does the same and keeps it.
 - **Measured results.** After building, every element is read back and compared with the request to 0.1 mm. If something differs, the whole batch is undone and the reply says what differs.
-- **One batch, one Undo.** Either all commands of a batch are done or none.
+- **One batch, one Undo.** Either all commands of a batch are done or none. If some are wrong, the reply lists all the mistakes at once.
 - **The work of people is protected.** What a person made or edited by hand is not changed without their permission.
 - **The agent learns the tool from the tool.** The server carries a guide in ten topics. The agent gets it with `archi_guide`, as MCP resources, as a prompt or as a skill.
 

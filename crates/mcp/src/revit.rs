@@ -115,9 +115,11 @@ impl From<Error> for Refusal {
             Error::Several(list) => refusal("several_running").details(several(&list)).next("Repeat the call with the field revit"),
             Error::Busy { .. } => refusal("busy").next("Ask the user to close the window or finish the action in Revit, then repeat"),
             Error::StillRunning { pid, job } => refusal("still_running").details(json!({"job": format!("{pid}.{job}")})),
-            Error::Refused { code, place, details, .. } => {
+            Error::Refused { code, place, details, others, .. } => {
                 let next = advice(&code, place.as_deref().unwrap_or_default());
-                Refusal { place, details, ..Refusal::new(code, message.clone()) }.next(next)
+                let more = others.is_some();
+                let refusal = Refusal { place, details, others, ..Refusal::new(code, message.clone()) }.next(next);
+                if more { refusal.next("also_refused has the other mistakes of the same request: correct all of them at once. Some may come from the first one") } else { refusal }
             }
             Error::Silent { .. } => refusal("not_responding").next("Repeating is no use. Ask the user to look at the window of Revit: close the message about a failure, start Revit again and open the file. A very busy computer answers the same way: then wait"),
             Error::Gone { .. } => refusal("revit_gone").next("Ask the user to start Revit and open the file, then repeat"),

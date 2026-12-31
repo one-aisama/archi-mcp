@@ -305,7 +305,9 @@ sealed class CreateElement(ElementKind kind) : Command
         var other = id is not null && work.IdOf(old) is { } own && own != id ? own : null;
         if (other is null && work.Look(old).ByHand is not null) Guard(work, old, args);
         kind.Meant(work, old, args);
-        var (same, words) = (Sheet.Compare(work, kind.Fields, args.Json, kind.ReadBack(work, old)), other is null ? $"'{work.Words(old)}' already exists" : $"'{Work.FullName(old)}' already exists under the id '{other}'");
+        var now = kind.ReadBack(work, old);
+        _ = kind.Settle(old, args.Json, now).ToList();
+        var (same, words) = (Sheet.Compare(work, kind.Fields, args.Json, now), other is null ? $"'{work.Words(old)}' already exists" : $"'{Work.FullName(old)}' already exists under the id '{other}'");
         if (!same.Ok) throw new Refusal("exists_different", $"{words}, but it is different. To change it, there is the {kind.Name}.change command", by, same.ToJson(true, "asked", "now"));
         if (other is not null) throw new Refusal("exists_different", $"{words}; refer to that one", args.At + ".id");
         if (id is not null) work.Remember(id, old);

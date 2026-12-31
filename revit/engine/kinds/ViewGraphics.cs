@@ -51,7 +51,7 @@ sealed class Sorts(Document doc)
     {
         if (Named(name) is { } found) return found;
         all = null;
-        return Named(name);
+        return Named(name) ?? (Terms.English(name) is { } known && doc.Settings.Categories.Cast<Category>().Any(c => c.Id.Value == (long)known) ? All.First(s => s.Id.Value == (long)known) : null);
     }
 
     public Sort Of(Args a, string field) => Find(a.Text(field))

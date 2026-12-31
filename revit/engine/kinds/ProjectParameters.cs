@@ -47,11 +47,29 @@ static class Terms
 
     static ForgeTypeId? Named(IList<ForgeTypeId> all, Func<ForgeTypeId, string> label, string name) => all.FirstOrDefault(id => Work.Same(label(id), name));
 
+    /// <summary>What an English Revit calls otherwise than its own code does.</summary>
+    static readonly Dictionary<string, BuiltInCategory> Told = new()
+    {
+        ["railings"] = BuiltInCategory.OST_StairsRailing, ["pipes"] = BuiltInCategory.OST_PipeCurves, ["ducts"] = BuiltInCategory.OST_DuctCurves, ["flexpipes"] = BuiltInCategory.OST_FlexPipeCurves, ["flexducts"] = BuiltInCategory.OST_FlexDuctCurves,
+        ["detailitems"] = BuiltInCategory.OST_DetailComponents, ["curtainpanels"] = BuiltInCategory.OST_CurtainWallPanels, ["curtainsystems"] = BuiltInCategory.OST_Curtain_Systems, ["structuralrebar"] = BuiltInCategory.OST_Rebar,
+        ["specialtyequipment"] = BuiltInCategory.OST_SpecialityEquipment, ["spaces"] = BuiltInCategory.OST_MEPSpaces, ["spacetags"] = BuiltInCategory.OST_MEPSpaceTags, ["airterminals"] = BuiltInCategory.OST_DuctTerminal,
+        ["structuralconnections"] = BuiltInCategory.OST_StructConnections, ["cabletrays"] = BuiltInCategory.OST_CableTray, ["conduits"] = BuiltInCategory.OST_Conduit,
+    };
+    static readonly Lazy<Dictionary<string, BuiltInCategory>> Inner = new(() => Enum.GetNames<BuiltInCategory>().GroupBy(n => n[4..].ToLowerInvariant()).ToDictionary(g => g.Key, g => Enum.Parse<BuiltInCategory>(g.First())));
+
+    /// <summary>The category that an English Revit shows under this name: 'Windows', 'Generic Models'. In a Revit of another language the same words are understood too.</summary>
+    public static BuiltInCategory? English(string name)
+    {
+        var plain = string.Concat(name.Where(char.IsAsciiLetter)).ToLowerInvariant();
+        return plain.Length == 0 ? null : Told.TryGetValue(plain, out var own) ? own : Inner.Value.TryGetValue(plain, out var same) || plain[^1] == 's' && Inner.Value.TryGetValue(plain[..^1], out same) ? same : null;
+    }
+
     /// <summary>By the name shown in Revit (there may be several with one name) or by the built-in name like OST_Walls.</summary>
     public static List<ElementId> Categories(Document doc, string name, string at)
     {
         if (name.StartsWith("OST_", StringComparison.Ordinal) && Enum.TryParse<BuiltInCategory>(name, out var known)) return [new ElementId(known)];
         var found = doc.Settings.Categories.Cast<Category>().Where(c => Work.Same(c.Name, name)).Select(c => c.Id).ToList();
+        if (found.Count == 0 && English(name) is { } same && Category.GetCategory(doc, same) is not null) found = [new ElementId(same)];
         return found.Count > 0 ? found : throw new Refusal("not_found", $"There is no category '{name}'{Work.Like(doc.Settings.Categories.Cast<Category>().Select(c => c.Name), name)}", at);
     }
 }

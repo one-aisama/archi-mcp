@@ -73,7 +73,7 @@ async fn a_refusal_keeps_code_place_and_details() {
     let (_server, client, _) = addin(1, |r| {
         Answer::Line(json!({"id": r["id"], "ok": false, "error": {"code": "bad_args", "message": "Wrong", "where": "commands[0]", "details": [1]}}).to_string())
     });
-    let expected = Error::Refused { code: "bad_args".into(), message: "Wrong".into(), place: Some("commands[0]".into()), details: Some(Box::new(json!([1]))) };
+    let expected = Error::Refused { code: "bad_args".into(), message: "Wrong".into(), place: Some("commands[0]".into()), details: Some(Box::new(json!([1]))), others: None };
     assert_eq!(status(&client).await, Err(expected));
 }
 

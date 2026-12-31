@@ -136,6 +136,30 @@ sealed class WallElementKind : ElementKind
         return true;
     }
 
+    /// <summary>
+    /// Where a wall goes on into another one almost in the same direction, as a straight one into the arc of a rounded corner, Revit
+    /// brings both ends to where the axes cross. An arc told by rounded numbers is not quite smooth there, and then that place is
+    /// tenths of a millimetre further along the wall; across it nothing moves.
+    /// </summary>
+    public override IEnumerable<string> Settle(Element e, JsonObject asked, JsonObject real)
+    {
+        var wall = (Wall)e;
+        for (int end = 0; end < 2; end++)
+        {
+            var field = end == 0 ? "start_mm" : "end_mm";
+            if (asked[field] is not JsonArray a || real[field] is not JsonArray r) continue;
+            var off = new XYZ(r[0]!.GetValue<double>() - a[0]!.GetValue<double>(), r[1]!.GetValue<double>() - a[1]!.GetValue<double>(), 0);
+            if (off.GetLength() is <= Sheet.LengthTolerance or > Drift) continue;
+            var way = Way(wall, end);
+            if (off.CrossProduct(way).GetLength() > Sheet.LengthTolerance || !WallShape.Met(wall, end).Any(w => Enumerable.Range(0, 2).Any(i => WallShape.Met(w, i).Any(x => x.Id == wall.Id) && Way(w, i).CrossProduct(way).GetLength() < Smooth))) continue;
+            asked[field] = r.DeepClone();
+            yield return $"{field}: asked [{a[0]}, {a[1]}], stands at [{r[0]}, {r[1]}]: here the wall goes on into another one almost smoothly, and Revit brings their ends to where the axes cross";
+        }
+    }
+    /// <summary>How far, mm, such an end may go, and the sine of the angle that still counts as smooth: about two degrees.</summary>
+    const double Drift = 2, Smooth = 0.035;
+    static XYZ Way(Wall wall, int end) => Axis(wall).ComputeDerivatives(end, true).BasisX.Normalize();
+
     static bool Free(string ends, int end) => (Array.IndexOf(Ends, ends) & 1 << end) != 0;
 
     /// <summary>False when Revit can only make such a wall anew.</summary>

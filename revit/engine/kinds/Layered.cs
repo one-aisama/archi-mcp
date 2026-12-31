@@ -309,6 +309,15 @@ sealed class RoofTypeKind : LayeredTypeKind<RoofType>
     protected override bool Slopes => true;
 }
 
+sealed class TerrainTypeKind : LayeredTypeKind<ToposolidType>
+{
+    public override string Name => "terrain_type";
+    public override string Group => Land.Group;
+    public override string Title => "terrain type of layers: how deep the ground goes under its surface";
+    public override string Synonyms => "toposolid type, soil layers, ground thickness, topsoil, terrain depth, lawn type, thicker terrain for a pit";
+    protected override bool Slopes => true;
+}
+
 sealed class CeilingTypeKind : LayeredTypeKind<CeilingType>
 {
     public override string Name => "ceiling_type";

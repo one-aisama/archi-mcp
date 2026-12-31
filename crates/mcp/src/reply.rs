@@ -152,6 +152,7 @@ impl Reply {
         if self.refused {
             value["error"] = data["error"].clone();
             value["error"]["details"] = Value::Null;
+            value["error"].as_object_mut().map(|error| error.remove("also_refused"));
         }
         value
     }
@@ -240,12 +241,14 @@ pub struct Refusal {
     pub place: Option<String>,
     /// Boxed to keep the error small.
     pub details: Option<Box<Value>>,
+    /// The other refusals of the same request.
+    pub others: Option<Box<Value>>,
     pub next: Vec<String>,
 }
 
 impl Refusal {
     pub fn new(code: impl Into<String>, message: impl Into<String>) -> Self {
-        Self { code: code.into(), message: message.into(), place: None, details: None, next: Vec::new() }
+        Self { code: code.into(), message: message.into(), place: None, details: None, others: None, next: Vec::new() }
     }
 
     /// A wrong argument of a tool.
@@ -272,6 +275,9 @@ impl From<Refusal> for Reply {
         }
         if let Some(details) = r.details {
             error["details"] = *details;
+        }
+        if let Some(others) = r.others {
+            error["also_refused"] = *others;
         }
         Self { data: Map::from_iter([("error".to_owned(), error)]), next: r.next, refused: true, ..Self::default() }
     }

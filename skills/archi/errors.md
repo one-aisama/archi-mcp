@@ -1,6 +1,6 @@
 # Errors and what to do
 
-A refusal has a `code`, a `message` and often `where`: the field that is wrong. After a refusal of `revit_run` the model is as it was before.
+A refusal has a `code`, a `message` and often `where`: the field that is wrong. `also_refused` has the other mistakes of the same request, up to 20: correct all of them before you try again. Commands that name something refused are not listed, and some of the others may come from the first one. After a refusal of `revit_run` the model is as it was before.
 
 | Code | What it means | What to do |
 |---|---|---|

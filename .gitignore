@@ -11,3 +11,5 @@ __pycache__/
 *.dwg
 *.stackdump
 /testbed/out/
+# Revit leaves this where it works out ways through a plan
+simulexlog*

@@ -18,14 +18,14 @@ sealed class MaterialKind : ElementKind
     public override Field[] Fields =>
     [
         new("name", Kind.Text, "Material name"),
-        new("conductivity_w_mk", Kind.Number, "Thermal conductivity, W/(m·°C)") { Min = 0.001, Max = 500 },
+        new("conductivity_w_mk", Kind.Number, "Thermal conductivity, W/(m·°C)") { Min = 0.001, Max = 500, Optional = true },
         new("density_kg_m3", Kind.Number, "Density, kg/m³") { Min = 0.1, Max = 25000, Optional = true },
         new("heat_capacity_j_kgk", Kind.Number, "Specific heat capacity, J/(kg·°C)") { Min = 1, Max = 20000, Optional = true },
         Look.ColourField("color", "Color in 3D views"),
         new("transparency", Kind.Number, "Transparency, %") { Optional = true, Whole = true, Min = 0, Max = 100 },
         Hatch("surface", "Surface pattern", null),
         Hatch("cut", "Cut pattern, drafting only", e => ((FillPatternElement)e).GetFillPattern().Target == FillPatternTarget.Drafting),
-        Field.Ref<AppearanceAssetElement>("appearance", "Appearance in realistic pictures: one of those in the project") with { Optional = true, None = true },
+        Field.Ref<AppearanceAssetElement>("appearance", "Appearance in realistic pictures: one of those in the project. If not named on creation: a plain one of the color of the material") with { Optional = true, None = true },
         new("strength", Kind.Group, "Strength and elasticity, structures are analyzed with them. null: remove") { Optional = true, None = true, Item = Strength },
     ];
 
@@ -101,6 +101,7 @@ sealed class MaterialKind : ElementKind
         // By code Revit makes a black one, and everything of it is black on pictures; by hand it makes this grey.
         material.Color = new Color(127, 127, 127);
         Change(work, material, a);
+        if (a.Has("color") && !a.Names("appearance")) material.AppearanceAssetId = AppearanceKind.Coloured(work.Doc, material.Name, a);
         return material;
     }
 
@@ -125,6 +126,15 @@ sealed class MaterialKind : ElementKind
         }
         // Revit lets go of the strength of a material with every hatch that is written, so it is given back, and set only after them.
         var strong = material.StructuralAssetId;
+        var was = Look.Hex(material.Color);
+        // Where the shading follows the appearance, another appearance repaints the drawings too: they keep the color they had.
+        if (a.AnyNew("color", "transparency", "appearance") && material.UseRenderAppearanceForShading)
+        {
+            var (color, clear) = (material.Color, material.Transparency);
+            material.UseRenderAppearanceForShading = false;
+            if (color.IsValid) material.Color = color;
+            material.Transparency = clear;
+        }
         if (a.New("color")) material.Color = Look.Colour(a, "color");
         if (a.New("transparency")) material.Transparency = a.Whole("transparency", 0);
         ElementId? Pattern(Args hatch, string field) => Look.Ref<FillPatternElement>(work, hatch, field, ElementId.InvalidElementId);
@@ -143,6 +153,7 @@ sealed class MaterialKind : ElementKind
             if (cut.Has("under_color")) material.CutBackgroundPatternColor = Look.Colour(cut, "under_color");
         }
         if (a.New("appearance")) material.AppearanceAssetId = Look.Ref<AppearanceAssetElement>(work, a, "appearance", ElementId.InvalidElementId)!;
+        else if (!a.ForNew && a.AnyNew("color", "transparency") && a.Has("color")) AppearanceKind.Follow(material, was, a);
         if (material.StructuralAssetId != strong) material.StructuralAssetId = strong;
         if (a.New("strength")) Strengthen(work, material, a);
         return true;

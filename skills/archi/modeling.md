@@ -12,7 +12,7 @@
 2. Types: take the ones in the file (`find` with `types: true`), or make them with `wall_type.create`, `floor_type.create`, `roof_type.create`, `material.create`. Loadable families come from `family.library` and `family.load`, or are made with `family.create`. A piece of furniture that exists as a 3D model becomes a family with `family.from_model` (an `.obj` file; ask the user where it may come from).
 3. `wall.create`, `column.create`, `beam.create`, `foundation_slab.create`, `floor.create`, `roof.create`, `stair.create`, `railing.create`.
 4. `door.create`, `window.create`, `opening.create`, `floor_opening.create`, `shaft.create`.
-5. `room.create`, or `job.rooms` for all enclosed places of a level.
+5. `room.create`, or `job.rooms` for all enclosed places of a level. A room goes up to the next storey; `height_mm` says otherwise.
 6. Systems: `network.run`, `network.route`, `component.create` for fixtures and equipment, `network.tie` to connect them.
 7. `check.model`, `check.clash`, `check.supports`, `check.network`.
 

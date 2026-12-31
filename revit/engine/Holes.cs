@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Autodesk.Revit.DB;
+using Autodesk.Revit.DB.IFC;
 
 namespace Archi.Revit.Engine;
 
@@ -23,6 +24,8 @@ sealed class Holes
     public readonly double Zero;
     readonly Stack stack;
     readonly List<Element> inserts;
+    /// <summary>Something joined with the wall cuts it. A concrete belt right over a window makes one void with its hole.</summary>
+    readonly bool under;
     /// <summary>Closed lines inside the faces, with their corners as (left, height).</summary>
     readonly List<(List<Curve> Lines, List<(double Left, double Height)> Corners)> rings;
     readonly List<((double Left, double Height) A, (double Left, double Height) B, Curve Line)> edges;
@@ -32,6 +35,7 @@ sealed class Holes
         stack = Stack.Of(wall);
         Shape = new WallShape(stack);
         Zero = stack.Zero;
+        under = stack.Walls.Any(Joints.Under);
         inserts = stack.Walls.SelectMany(w => w.FindInserts(true, false, true, true)).Distinct().Select(wall.Document.GetElement).ToList();
         // A column that goes through the wall parts its face, and each part has a loop around it: a hole is what lies inside of one.
         var loops = Shape.Outer.Select(f => f.GetEdgesAsCurveLoops().Select(l => (Lines: l.ToList(), Corners: l.SelectMany(c => c.Tessellate().SkipLast(1)).Select(Shape.Along).ToList())).ToList()).ToList();
@@ -54,10 +58,18 @@ sealed class Holes
     {
         if (e is Opening { IsRectBoundary: true } opening) return Asked(opening);
         if (e is not FamilyInstance insert || Middle(e) is not { } at) return null;
-        var found = rings.Where(r => Inside(r.Corners, at)).Select(r => Around(r.Lines)).FirstOrDefault()
+        var found = rings.Where(r => Inside(r.Corners, at)).Select(r => Around(r.Lines)).FirstOrDefault() ?? (under ? Cutout(insert) : null)
             // The middle of a door with a window beside it may lie under that window.
             ?? new[] { at.Height, Shape.At(at.Left).Bottom + 1, Shape.At(at.Left).Top - 1, (at.Height + insert.get_BoundingBox(null).Max.Z.Mm()) / 2 }.Select(height => Open(at.Left, height)).FirstOrDefault(h => h?.Holds(at) == true);
         return found is null || inserts.Any(o => o.Id != e.Id && Middle(o) is { } other && found.Holds(other)) ? null : Shape.Flat(found, at.Height, insert.FacingOrientation);
+    }
+
+    /// <summary>What the family itself takes out of the wall, whatever else does.</summary>
+    Hole? Cutout(FamilyInstance insert)
+    {
+        if (insert.Host is not Wall wall) return null;
+        try { return ExporterIFCUtils.GetInstanceCutoutFromWall(insert.Document, wall, insert, out _) is { } loop && loop.Any() ? Around([.. loop]) : null; }
+        catch (Autodesk.Revit.Exceptions.ApplicationException) { return null; }
     }
 
     /// <summary>

@@ -164,6 +164,7 @@ sealed class FamilyBuild
             if (Manager.CurrentType is null) Manager.NewType(name);
             Bare(a);
             Widen(a);
+            Turns();
         });
         frame = new FamilyFrame(doc, parameters);
         design = new FamilyDesign(a, parameters.There(), frame);
@@ -459,6 +460,15 @@ sealed class FamilyBuild
         Do("Family: view", at, restore);
         return maker;
         static List<ElementId> Ids(IEnumerable<Element> all) => all.Select(e => e.Id).ToList();
+    }
+
+    /// <summary>The arrows that turn a family standing in a wall. Without a pair of them Revit does not turn it that way at all, and the templates have at most one.</summary>
+    void Turns()
+    {
+        if (FamilyFrame.WallOf(doc) is null || new FilteredElementCollector(doc).OfClass(typeof(ViewPlan)).Cast<ViewPlan>().FirstOrDefault(v => !v.IsTemplate) is not { } plan) return;
+        var there = new FilteredElementCollector(doc).OfClass(typeof(Control)).Cast<Control>().Select(c => c.Shape).ToHashSet();
+        foreach (var (shape, aside) in new[] { (ControlShape.DoubleHorizontalArrow, -200.0), (ControlShape.DoubleVerticalArrow, 200.0) })
+            if (!there.Contains(shape)) doc.FamilyCreate.NewControl(shape, plan, FamilyFrame.ZeroOf(doc) + new XYZ(aside.Ft(), -300.0.Ft(), 0));
     }
 
     /// <summary>What the template draws goes away when the request draws its own, and with it the parameters that only served it.</summary>

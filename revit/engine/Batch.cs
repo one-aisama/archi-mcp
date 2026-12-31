@@ -15,7 +15,9 @@ namespace Archi.Revit.Engine;
 /// </summary>
 static class Batch
 {
-    const int AlsoShown = 50, MostRuns = 12, MostAtOnce = 200;
+    const int AlsoShown = 50, MostRuns = 12, MostAtOnce = 200, MostRefused = 20;
+    /// <summary>After the first refusal the rest is only looked through for more of them, and for no longer than this.</summary>
+    static readonly TimeSpan Patience = TimeSpan.FromSeconds(15);
 
     public static readonly Field[] Fields =
     [
@@ -40,6 +42,7 @@ static class Batch
 
         var (work, transact) = (new Work(doc, new Stage(doc, request.TextOr("phase"), request.Where("phase"))), new Transactor(doc));
         List<Outcome> done = [];
+        var (refused, fallen, since) = (new List<Refusal>(), new HashSet<string>(StringComparer.CurrentCultureIgnoreCase), new Stopwatch());
         var parts = new List<(Command Command, int From, int To, List<string> Also, JsonObject? Told)>();
         var (reply, warned) = (new JsonObject { ["applied"] = apply, ["undo"] = null, ["file"] = doc.PathName }, new List<string>());
         var at = request.Where("commands");
@@ -55,16 +58,54 @@ static class Batch
             {
                 for (int i = 0; i < building.Count; i++)
                 {
-                    var (command, args) = building[i];
+                    var command = building[i].Command;
+                    var alike = building.Skip(i).TakeWhile((b, n) => n == 0 || command is not Job && command.Packs && b.Command == command).Select(b => b.Args).ToList();
+                    i += alike.Count - 1;
+                    Each(command, alike);
+                    if (refused.Count > 0 && (refused.Count == MostRefused || since.Elapsed > Patience)) break;
+                }
+                if (refused.Count > 0) throw Refusal.Together(refused);
+
+                // Those that are of no use together are done one by one, and each that is refused is told.
+                void Each(Command command, List<Args> all)
+                {
+                    if (refused.Count > 0 && all.Count == 1 && Leans(all[0])) { Fall(all[0]); return; }
+                    if (refused.Count == 0 || all.Count == 1)
+                    {
+                        if (Attempt(() => One(command, all)) is not { } why) return;
+                        if (all.Count == 1)
+                        {
+                            refused.Add(why.Within(at));
+                            Fall(all[0]);
+                            since.Start();
+                            return;
+                        }
+                    }
+                    foreach (var one in all)
+                    {
+                        if (refused.Count > 0 && (refused.Count == MostRefused || since.Elapsed > Patience)) return;
+                        Each(command, [one]);
+                    }
+                }
+
+                // What names something that was refused can only be refused too, and that tells nothing.
+                bool Leans(Args args) => fallen.Count > 0 && Texts(args.Json).Any(fallen.Contains);
+                void Fall(Args args) { foreach (var name in new[] { "id", "name" }) if (args.Json[name] is JsonValue v && v.TryGetValue(out string? called)) fallen.Add(called); }
+                static IEnumerable<string> Texts(JsonNode? node) => node switch
+                {
+                    JsonObject o => o.SelectMany(p => Texts(p.Value)), JsonArray list => list.SelectMany(Texts), JsonValue v when v.TryGetValue(out string? text) => [text], _ => [],
+                };
+
+                void One(Command command, List<Args> all)
+                {
+                    var args = all[0];
                     at = args.At;
                     var (first, also, told) = (done.Count, new List<string>(), (JsonObject?)null);
                     if (command is not Job job)
                     {
-                        var alike = building.Skip(i).TakeWhile(b => command.Packs && b.Command == command).ToList();
-                        if (alike.Count > 1) i += alike.Count - 1;
-                        DoAll(command, alike.Count > 1 ? alike.Select(b => b.Args).ToList() : [args]);
+                        DoAll(command, all);
                         parts.AddRange(Enumerable.Range(first, done.Count - first).Select(n => (command, n, n + 1, also, told)));
-                        continue;
+                        return;
                     }
                     var waiting = new List<(JobStep Step, Args Asked)>();
                     void Flush()
@@ -160,7 +201,7 @@ static class Batch
         // Nothing is left of what was refused.
         Refusal? Attempt(Action body)
         {
-            var (known, written) = (work.Keep(), transact.Keep());
+            var (known, written, before) = (work.Keep(), transact.Keep(), done.Count);
             using var alone = new TransactionGroup(doc, title);
             alone.Start();
             try
@@ -172,6 +213,7 @@ static class Batch
             catch (Refusal r)
             {
                 alone.RollBack();
+                done.RemoveRange(before, done.Count - before);
                 known();
                 written();
                 return r;
@@ -191,12 +233,16 @@ static class Batch
     static List<(Command Command, Args Args)> Read(Args request)
     {
         if (request.Json["commands"] is not JsonArray { Count: > 0 } list) throw new Refusal("bad_args", "There are no commands", request.Where("commands"));
-        return list.Select((node, i) =>
-        {
-            var item = Args.Check(node, Item, $"{request.Where("commands")}[{i}]");
-            var command = Command.Named(item.Text("name")) ?? throw new Refusal("not_found", $"There is no command '{item.Text("name")}'", item.Where("name"));
-            return (command, Args.Check(item.Json["args"], command.Fields, item.Where("args")));
-        }).ToList();
+        var (read, refused) = (new List<(Command, Args)>(), new List<Refusal>());
+        for (int i = 0; i < list.Count && refused.Count < MostRefused; i++)
+            try
+            {
+                var item = Args.Check(list[i], Item, $"{request.Where("commands")}[{i}]");
+                var command = Command.Named(item.Text("name")) ?? throw new Refusal("not_found", $"There is no command '{item.Text("name")}'", item.Where("name"));
+                read.Add((command, Args.Check(item.Json["args"], command.Fields, item.Where("args"))));
+            }
+            catch (Refusal r) { refused.Add(r); }
+        return refused.Count > 0 ? throw Refusal.Together(refused) : read;
     }
 
     /// <summary>Everything that can be told about the files before the model is written, two commands for one file too.</summary>
@@ -445,6 +491,7 @@ static class Batch
         if (element is null) throw new Refusal("mismatch", "The built element disappeared from the model. Everything is undone, the model is as before", o.At);
         var state = kind.ReadBack(work, element);
         var goal = later ? kind.Recall(work, element, o.Goal!.Json) : o.Goal!.Json;
+        o.Also.AddRange(kind.Settle(element, goal, state).Select(t => (JsonNode)t));
         var sheet = Sheet.Compare(work, kind.Fields, goal, state);
         kind.Prove(work, element, o.Goal, sheet);
         if (!sheet.Ok) throw new Refusal("mismatch", "What was built is not what was asked for. Everything is undone, the model is as before", o.At, sheet.ToJson(onlyDifferent: true));

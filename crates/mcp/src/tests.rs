@@ -263,6 +263,17 @@ async fn a_refusal_of_the_add_in_is_a_tool_error_however_long() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn all_refusals_of_a_request_come_at_once() {
+    let (_server, archi) = archi(|r| {
+        let others = json!([{"code": "not_found", "message": "No such type", "where": "commands[2].args.type"}]);
+        Answer::Line(json!({"id": r["id"], "ok": false, "error": {"code": "bad_args", "message": "Wrong", "where": "commands[0]", "also_refused": others}}).to_string())
+    });
+    let reply = call(&archi, "revit_run", run_args("trial")).await;
+    assert_eq!(reply.1["error"]["also_refused"][0]["where"], "commands[2].args.type");
+    assert!(reply.1["next"].as_array().unwrap().iter().any(|n| n.as_str().unwrap().contains("also_refused")));
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn a_lost_answer_warns_against_repeating() {
     let (_server, archi) = archi(|_| Answer::Close);
     let reply = call(&archi, "revit_run", run_args("apply")).await;
