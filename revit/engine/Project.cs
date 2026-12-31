@@ -31,7 +31,7 @@ static class Project
         if (open.Count == 0) throw new Refusal("no_document", "No file is open in Revit");
         var titles = string.Join(", ", open.Select(d => $"'{d.Title}'"));
         if (name is null) throw new Refusal("bad_args", $"No file specified. Open: {titles}", "document");
-        var found = open.Where(d => Same(d.PathName, name) || Same(d.Title, name)).ToList();
+        var found = open.Where(d => Same(d.PathName, name.Replace('/', '\\')) || Same(d.Title, name)).ToList();
         return found.Count == 1 ? found[0] : throw new Refusal("no_document", found.Count == 0 ? $"The file '{name}' is not open. Open: {titles}" : $"Several files named '{name}' are open, specify the full path", "document");
     }
 

@@ -137,7 +137,7 @@ sealed class FamilyBuild
         finally { if (doc.IsValidObject) doc.Close(false); }
     }
 
-    static byte[] Save(Document doc, string name)
+    public static byte[] Save(Document doc, string name)
     {
         var folder = Directory.CreateTempSubdirectory("archi-");
         try

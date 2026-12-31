@@ -268,6 +268,32 @@ sealed class WallElementKind : ElementKind
     /// <summary>The same for a wall whose end may hang on another one: Revit keeps such an end where it is, so it is let go for the way.</summary>
     static void Lead(Work work, Wall wall, Curve place)
     {
+        // What hangs on this wall where it will be no more is let go too: Revit refuses to keep it joined.
+        bool Leaves((Wall Wall, int End) n)
+        {
+            var p = Axis(n.Wall).GetEndPoint(n.End);
+            return place.Distance(new(p.X, p.Y, place.GetEndPoint(0).Z)) > (wall.Width + n.Wall.Width) / 2 + 1.0.Ft();
+        }
+        var left = Hanging(wall).Where(Leaves).ToList();
+        foreach (var (neighbour, end) in left) WallUtils.DisallowWallJoinAtEnd(neighbour, end);
+        Move(work, wall, place);
+        foreach (var (neighbour, end) in left) WallUtils.AllowWallJoinAtEnd(neighbour, end);
+    }
+
+    static Curve Axis(Wall wall) => ((LocationCurve)wall.Location).Curve;
+
+    /// <summary>The ends of other walls that are joined to this one anywhere along it.</summary>
+    static IEnumerable<(Wall Wall, int End)> Hanging(Wall wall)
+    {
+        if (wall.get_BoundingBox(null) is not { } box) return [];
+        var aside = new XYZ(1, 1, 1) * (wall.Width + 100.0.Ft());
+        return new FilteredElementCollector(wall.Document).OfClass(typeof(Wall)).WherePasses(new BoundingBoxIntersectsFilter(new Outline(box.Min - aside, box.Max + aside))).Cast<Wall>()
+            .Where(w => w.Id != wall.Id && w.Location is LocationCurve).SelectMany(w => new[] { (Wall: w, End: 0), (Wall: w, End: 1) })
+            .Where(n => ((LocationCurve)n.Wall.Location).get_ElementsAtJoin(n.End) is { } met && met.Cast<Element>().Any(e => e.Id == wall.Id)).ToList();
+    }
+
+    static void Move(Work work, Wall wall, Curve place)
+    {
         Put(wall, place);
         work.Doc.Regenerate();
         var held = Enumerable.Range(0, 2).Where(end => WallUtils.IsWallJoinAllowedAtEnd(wall, end) && !Plan.Near(((LocationCurve)wall.Location).Curve.GetEndPoint(end), place.GetEndPoint(end))).ToList();

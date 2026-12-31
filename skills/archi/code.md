@@ -18,7 +18,8 @@
 
 - `Transaction`, `SubTransaction`, `TransactionGroup`: a transaction is already open.
 - Files, network, processes, windows, threads, reflection.
-- Opening, saving, closing, exporting, printing, importing, loading families. There are tools and commands for these.
+- Opening, saving, closing, exporting, printing, importing, loading families, and whatever else takes the name of a file. There are tools and commands for these.
+- Starting an analysis of systems: it runs another program in the background.
 - Your own classes. Use local functions.
 
 The compiler checks this before anything runs, and the reply names the line.
