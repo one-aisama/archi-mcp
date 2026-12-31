@@ -1,5 +1,6 @@
 # Built
 /target/
+/release/
 /revit/bin/
 /revit/obj/
 __pycache__/
