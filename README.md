@@ -4,6 +4,10 @@ An MCP server that lets AI agents work in Autodesk Revit 2025. It works with any
 
 The agent reads the model, finds the command it needs, tries a change, sees what came out and keeps it. Archi has about 600 commands for Revit, from walls and roofs to sheets, schedules, rebar and pipes, and for everything else it runs C# code against the Revit API. It also reads DWG, DXF, PDF and IFC drawings and writes Word and Excel files.
 
+![A small house grows in Revit step by step: slab, walls, doors and windows, roof, a plan with dimensions, a sheet](docs/archi.gif)
+
+*Built in Revit 2025.1 with the commands of Archi; every picture is what `revit_view` gave after the step. The steps were sent by a script, the words above them show what you would ask an agent.*
+
 It is a tool and nothing more: there are no building codes, no design rules and no prescribed workflow inside. What to build is up to you and your agent.
 
 ## How it works
@@ -21,7 +25,7 @@ your agent  <-- MCP -->  archi.exe  <-- named pipe -->  add-in inside Revit 2025
 ## What you need
 
 - Windows 10 or 11, 64-bit.
-- Autodesk Revit 2025. Other versions are not supported.
+- Autodesk Revit 2025. Other versions are not supported. Archi was checked in Revit 2025.1. The update 2025.5 moves Revit from .NET 8 to .NET 10: Archi compiles for both, and what can be checked without Revit works on .NET 10, but it has not yet been run in 2025.5 itself. If you have it, [tell how it goes](https://github.com/one-aisama/archi-mcp/issues).
 - An agent that can use MCP servers.
 
 Archi has to be on the same computer as Revit. The agent can be on another one, also on a Mac or on Linux: see [docs/remote.md](docs/remote.md). Reading drawings and writing documents work without Revit.
@@ -35,7 +39,7 @@ Archi has to be on the same computer as Revit. The agent can be on another one, 
    powershell -NoProfile -ExecutionPolicy Bypass -File install.ps1 -Connect claude-code
    ```
 
-   `-Connect` takes one or more of `claude-code`, `claude-desktop`, `codex`, `grok`, `cursor`, separated by commas. No administrator rights are needed.
+   `-Connect` takes one or more of `claude-code`, `claude-desktop`, `codex`, `grok`, `cursor`, separated by commas. No administrator rights are needed. With `-ReadOnly` these agents can only look: see [Safety](#safety).
 3. Start Revit. It asks whether to trust the add-in Archi, because it is not signed. Choose **Always Load**.
 4. Check it:
 
@@ -58,6 +62,8 @@ Run `install.ps1` of a newer release to update. `install.ps1 -Remove` removes ev
 | Cursor | `mcpServers.archi.command` in `~/.cursor/mcp.json` |
 | Any other | an MCP server on stdio: the command is `<exe>`, no arguments |
 
+For an agent that may only read, add the argument `--read-only` after `<exe>`.
+
 ## Try it
 
 Open a project in Revit and ask your agent:
@@ -65,6 +71,7 @@ Open a project in Revit and ask your agent:
 - "What is in this model? List the levels, the wall types and all warnings."
 - "Build a 6 by 4 m room with a door and two windows on Level 1. Show me a trial first."
 - "Put dimensions on the plan of Level 1 and place it on an A3 sheet."
+- "Move this wall 2' 6\" to the east and tell me what else that changes."
 - "Read plan.dwg and tell me which walls and openings you see."
 - "Find all doors without a fire rating and write them to an Excel file."
 
@@ -87,20 +94,22 @@ The guide itself is in [skills/archi](skills/archi/SKILL.md). To use it as a ski
 
 ## Safety
 
+- `archi.exe --read-only` gives the agent only the tools that change nothing: it reads models and drawings and takes pictures, and that is all. The tools that change a model or write files are not even shown.
 - The add-in listens on a named pipe of your Windows account. Nothing listens on the network until you start `archi serve`, and even that listens on `127.0.0.1` only.
 - Archi sends nothing to its authors: there is no telemetry. What the tools answer goes to your agent and so to the provider of its model.
-- `code.run` runs C# that the agent wrote. It gets the open model and nothing else: code that uses files, the network, processes or reflection is refused before it runs.
+- `code.run` runs C# that the agent wrote. It gets the open model and nothing else: code that uses files, the network, processes or reflection is refused before it runs. This is a guard against mistakes, not a wall against somebody who attacks: use models and agents that you trust.
 - An agent makes mistakes. Work on a copy when the file matters, and look at the result yourself. Archi checks that the model is what was asked for, not that the design is right or safe to build.
 
 ## Limits
 
 - Revit 2025 only, and only while it is running. Archi works in the same window as you, one job at a time.
+- Units: commands take millimeters, or feet and inches as text (`12' 6 1/2"`). What Archi reads and reports is in millimeters, whatever the units of the project are.
 - Drawings: scanned PDF files give only a picture. Words in drawings are understood in English and Russian.
 - Fields of title blocks are recognized only in the layout of GOST R 21.101.
 
 ## Build it yourself
 
-You need Rust, and for the add-in Revit 2025, .NET 8 and Visual Studio Build Tools 2022. Run the commands in Git Bash from the root of the repository:
+You need Rust, and for the add-in Revit 2025, the .NET it runs on (it comes with Revit) and Visual Studio Build Tools 2022. Run the commands in Git Bash from the root of the repository:
 
 ```bash
 RUSTFLAGS="-C target-feature=+crt-static" cargo build --release -p archi-mcp

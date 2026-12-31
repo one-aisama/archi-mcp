@@ -1,0 +1,33 @@
+name: Something does not work
+description: A command that fails, a wrong result, a problem with the installation
+labels: [bug]
+body:
+  - type: input
+    id: archi
+    attributes:
+      label: Version of Archi
+      description: "`archi version`"
+    validations: { required: true }
+  - type: input
+    id: revit
+    attributes:
+      label: Version of Revit
+      description: "In Revit: Help > About. For example 25.4.30.45 (2025.4)"
+    validations: { required: true }
+  - type: input
+    id: agent
+    attributes:
+      label: Agent
+      placeholder: Claude Code, Codex, Cursor
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you asked for, what came out and what you expected. The request and the reply of the tool help most. Do not attach models or drawings that are not yours to share.
+    validations: { required: true }
+  - type: textarea
+    id: doctor
+    attributes:
+      label: What `archi doctor` says
+      description: Take out your user name if you do not want to show it.
+      render: text

@@ -1,0 +1,15 @@
+name: Something is missing
+description: A job in Revit that Archi cannot do yet or does in a roundabout way
+labels: [enhancement]
+body:
+  - type: textarea
+    id: job
+    attributes:
+      label: The job
+      description: What you want to do in Revit, and how you do it by hand.
+    validations: { required: true }
+  - type: textarea
+    id: now
+    attributes:
+      label: What happens now
+      description: What the agent tried and where it stopped.

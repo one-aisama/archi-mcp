@@ -1,0 +1,9 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.one-aisama/archi-mcp",
+  "title": "Archi for Autodesk Revit",
+  "description": "Work in Autodesk Revit 2025: read and change models, trial first, sheets, C#, DWG/PDF/IFC drawings",
+  "repository": { "url": "https://github.com/one-aisama/archi-mcp", "source": "github" },
+  "websiteUrl": "https://github.com/one-aisama/archi-mcp#install",
+  "version": "0.2.0"
+}
