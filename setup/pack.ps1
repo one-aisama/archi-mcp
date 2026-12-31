@@ -23,4 +23,7 @@ Copy-Item "$Addin\roslyn\Microsoft.CodeAnalysis.dll", "$Addin\roslyn\Microsoft.C
 Copy-Item "$repo\docs\*.md", "$repo\docs\archi.gif" "$Out\docs"
 python -I -X utf8 "$PSScriptRoot\licenses.py" "$repo\Cargo.lock" "$Out\licenses"
 if ($LASTEXITCODE -ne 0) { throw 'the licenses were not collected' }
+# Rust writes the paths of the libraries into the program, and with them the name of whoever built it.
+$text = [Text.Encoding]::GetEncoding(28591).GetString([IO.File]::ReadAllBytes("$Out\archi.exe"))
+if ($text.Contains($env:USERPROFILE)) { Write-Warning "archi.exe names $env:USERPROFILE. Before giving it to others build it with --remap-path-prefix=$env:USERPROFILE\.cargo=cargo in RUSTFLAGS" }
 "The release is ready: $Out"
